@@ -1,93 +1,89 @@
-# back-end-service
+## نصب Docker
 
+برای اجرای دیتابیس MySQL به Docker نیاز دارید.
 
+### ویندوز
 
-## Getting started
+**پیش‌نیازها**
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+- ویندوز ۱۰ یا ۱۱ نسخه‌ی ۶۴ بیتی
+- فعال بودن Virtualization: در Task Manager به تب Performance بروید و CPU را انتخاب کنید. جلوی Virtualization باید `Enabled` نوشته شده باشد. اگر `Disabled` بود، آن را از تنظیمات BIOS فعال کنید (Intel VT-x یا AMD-V/SVM).
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+**۱. نصب WSL 2**
 
-## Add your files
+PowerShell را با دسترسی Administrator باز کنید و این دستور را بزنید:
 
-* [Create](https://docs.gitlab.com/user/project/repository/web_editor/#create-a-file) or [upload](https://docs.gitlab.com/user/project/repository/web_editor/#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
-
-```
-cd existing_repo
-git remote add origin https://hamgit.ir/rc-dev-1405/polar-fox/back-end-service.git
-git branch -M main
-git push -uf origin main
+```bash
+wsl --install
 ```
 
-## Integrate with your tools
+بعد از نصب، سیستم را restart کنید. اگر WSL از قبل نصب است، فقط آن را به‌روز کنید:
 
-* [Set up project integrations](https://hamgit.ir/rc-dev-1405/polar-fox/back-end-service/-/settings/integrations)
+```bash
+wsl --update
+```
 
-## Collaborate with your team
+**۲. نصب Docker Desktop**
 
-* [Invite team members and collaborators](https://docs.gitlab.com/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/user/project/merge_requests/creating_merge_requests/)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/user/project/issues/managing_issues/#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+1. فایل نصب Docker Desktop for Windows را از سایت رسمی Docker دانلود کنید: https://docs.docker.com/desktop/setup/install/windows-install/
+2. فایل نصب را اجرا کنید و گزینه‌ی **Use WSL 2 instead of Hyper-V** را فعال نگه دارید.
+3. بعد از پایان نصب، سیستم را restart کنید.
 
-## Test and Deploy
+**۳. اجرای Docker Desktop**
 
-Use the built-in continuous integration in GitLab.
+1. Docker Desktop را از منوی Start باز کنید.
+2. شرایط استفاده را قبول کنید. ساختن حساب کاربری یا ورود به آن لازم نیست و می‌توانید این مرحله را رد کنید (Skip).
+3. صبر کنید تا پایین پنجره عبارت سبز **Engine running** را ببینید.
 
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/topics/autodevops/requirements/)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ci/environments/protected_environments/)
+> هر بار قبل از کار با پروژه، Docker Desktop باید باز باشد.
 
-***
+**۴. بررسی نصب**
 
-# Editing this README
+```bash
+docker --version
+docker compose version
+docker info
+```
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+اگر هر سه دستور بدون خطا جواب دادند، Docker آماده است.
 
-## Suggestions for a good README
+### macOS
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+Docker Desktop for Mac را از https://docs.docker.com/desktop/setup/install/mac-install/ دانلود کنید. نسخه‌ای را انتخاب کنید که با پردازنده‌ی سیستم‌تان جور است (Apple Silicon یا Intel). بعد از نصب، آن را باز کنید و از مرحله‌ی ۴ بالا ادامه دهید.
 
-## Name
-Choose a self-explaining name for your project.
+#
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+## جهت بالا آمدن دیتا بیس کار های زیر را انجام دهید
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+```bash
+    npm install
+    cp .env.example .env        # و نوشتن پسورد در آن
+    docker compose up -d
+```
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+در فایل .env برای password میتوانید یک pass دلخواه انتخاب کنید
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+با نصب داکر نیازی به نصب دستی mysql و ایجاد دیتابیس ندارید، این کار توسط داکر انجام میشود
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+#
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+### بعد از بالا آمدن دیتابیس انجام دهید:
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+```bash
+    npm run migration:run #جهت ساخته شدن جدولی که در فایل client ستون های آن را آماده کردیم
+    npm run dev #جهت تست کار کردن سرور و ارتباط بین دیتابیس و سرور
+```
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+#
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+### دستورات دیگر داکر در ترمینال که ممکن است به کارتان بیاید:
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+```bash
+    docker compose up -d      # بالا آوردن MySQL در پس‌زمینه
+    docker compose ps         # دیدن وضعیت (باید running باشد)
+    docker compose logs mysql # دیدن لاگ‌ها اگر بالا نیامد
+    docker compose down       # خاموش کردن (داده‌ها می‌مانند)
+    docker compose down -v    # خاموش کردن و پاک کردن کامل داده‌ها
+```
+#
+هنگام push کردن توجه داشته باشید که .env باید در gitignore باشد تا password فاش نشود
