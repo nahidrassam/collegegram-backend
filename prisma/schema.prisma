@@ -1,0 +1,18 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model client {
+  id        Int    @id @default(autoincrement())
+  email     String @unique(map: "IDX_6436cc6b79593760b9ef921ef1") @db.VarChar(50)
+  user_name String @unique(map: "IDX_1b6445a965a2a2b68c87479b46") @db.VarChar(50)
+  password  String @db.VarChar(255)
+  is_verify Boolean @default(false) @db.TinyInt
+  otp_code  String @db.VarChar(6)
+}

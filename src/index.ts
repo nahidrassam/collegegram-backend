@@ -1,6 +1,5 @@
-import "reflect-metadata";
 import express, { type Express } from "express";
-import { AppDataSource } from "./data-source";
+import { prisma } from "./lib/prisma";
 
 const PORT = Number(process.env.PORT) || 3000;
 
@@ -10,14 +9,14 @@ function createApp(): Express {
   
   app.get("/test", async (_req, res) => {
       try {
-          await AppDataSource.query("SELECT 1");
+          await prisma.$queryRaw`SELECT 1`;
           res.json({ status: "ok", database: "connected" });
         } catch (err) {
             res.status(500).json({ status: "error", database: "disconnected" });
         }
     });
     
-    AppDataSource.initialize()
+    prisma.$connect()
       .then(() => {
         console.log(`Connected to MySQL database "${process.env.DB_DATABASE}"`);
         app.listen(PORT, () =>

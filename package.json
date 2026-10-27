@@ -11,25 +11,25 @@
   "type": "commonjs",
   "main": "index.js",
   "scripts": {
-    "typeorm": "typeorm-ts-node-commonjs -d src/data-source.ts",
-    "migration:generate": "npm run typeorm -- migration:generate src/migrations/Migration",
-    "migration:run": "npm run typeorm -- migration:run",
-    "migration:revert": "npm run typeorm -- migration:revert",
-    "dev": "ts-node src/index.ts",
-    "build": "tsc",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate dev",
+    "db:studio": "prisma studio",
+    "build": "prisma generate && tsc",
+    "dev": "tsx watch src/index.ts",
     "start": "node dist/index.js"
   },
   "dependencies": {
+    "@prisma/adapter-mariadb": "^7.10.1",
+    "@prisma/client": "^7.10.1",
     "dotenv": "^18.0.9",
-    "express": "^5.3.0",
-    "mysql2": "^3.24.6",
-    "reflect-metadata": "^0.2.2",
-    "typeorm": "^1.1.2"
+    "express": "^5.3.0"
   },
   "devDependencies": {
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.5",
+    "prisma": "^7.10.1",
     "ts-node": "^10.9.2",
+    "tsx": "^4.23.15",
     "typescript": "^5.9.3"
   }
 }

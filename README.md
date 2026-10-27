@@ -70,7 +70,8 @@ Docker Desktop for Mac را از https://docs.docker.com/desktop/setup/install/m
 ### بعد از بالا آمدن دیتابیس انجام دهید:
 
 ```bash
-    npm run migration:run #جهت ساخته شدن جدولی که در فایل client ستون های آن را آماده کردیم
+    npx prisma generate #ساخت PrismaClient
+    npx prisma migrate deploy     # ساخت جدول‌ها در دیتابیس
     npm run dev #جهت تست کار کردن سرور و ارتباط بین دیتابیس و سرور
 ```
 
@@ -85,5 +86,7 @@ Docker Desktop for Mac را از https://docs.docker.com/desktop/setup/install/m
     docker compose down       # خاموش کردن (داده‌ها می‌مانند)
     docker compose down -v    # خاموش کردن و پاک کردن کامل داده‌ها
 ```
+
 #
+
 هنگام push کردن توجه داشته باشید که .env باید در gitignore باشد تا password فاش نشود

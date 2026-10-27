@@ -10,9 +10,7 @@
     "module": "node16",
     "target": "ES2020",
     "types": ["node"],
-    "experimentalDecorators": true,
-    "emitDecoratorMetadata": true,
-    "strictPropertyInitialization": false,
+    // "strictPropertyInitialization": false,
     "esModuleInterop": true,
     "moduleResolution": "node16",
     // For nodejs:
@@ -43,5 +41,6 @@
     "noUncheckedSideEffectImports": true,
     "moduleDetection": "force",
     "skipLibCheck": true,
-  }
+  },
+  "include": ["src"]
 }
