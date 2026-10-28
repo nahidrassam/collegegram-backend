@@ -9,7 +9,7 @@
   "license": "ISC",
   "author": "polarFox",
   "type": "commonjs",
-  "main": "index.js",
+  "main": "dist/index.js",
   "scripts": {
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
