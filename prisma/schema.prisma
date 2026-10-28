@@ -14,5 +14,5 @@ model client {
   user_name String @unique(map: "IDX_1b6445a965a2a2b68c87479b46") @db.VarChar(50)
   password  String @db.VarChar(255)
   is_verify Boolean @default(false) @db.TinyInt
-  otp_code  String @db.VarChar(6)
+  otp_code  String? @db.VarChar(6)
 }
