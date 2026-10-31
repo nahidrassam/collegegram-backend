@@ -1,46 +1,37 @@
 import { Request, Response } from "express";
 import { OtpService, AppError } from "../services/OtpServices";
-import validator from "validator";
 import { sendOtpSchema, verifyOtpSchema } from "../schemas/OtpSchema";
-
-
+import { ZodError } from "zod";
 
 export class OtpController {
 
   private otpService = new OtpService();
 
-  async sendOtp (
+  async sendOtp(
     req: Request,
     res: Response,
   ) {
 
-  
     try {
-      const { email } = req.body
-     
-          
-      
-      if (!email) {
-        throw new AppError("Email is required", 400)
-      }
 
-      if (!validator.isEmail(email)) {
-        throw new AppError("Invalid email format", 400)
-      }
-
-      await this.otpService.sendOtp(email)
+      const validatedData = sendOtpSchema.parse(req.body);
+      await this.otpService.sendOtp(validatedData.email);
 
       res.status(200).json({
         message: "Otp sent successfully",
       });
 
     } catch (error) {
-      if (error instanceof AppError) {
-        res.status(error.statusCode).json({message: error.message});
+      if (error instanceof ZodError) {
+        res.status(400).json({
+          message: "Invalid input"
+        });
+      } else if (error instanceof AppError) {
+        res.status(error.statusCode).json({ message: error.message });
       } else {
         res.status(500).json({
           message: "Internal server error"
-        })
+        });
       }
 
     }
@@ -48,45 +39,32 @@ export class OtpController {
   };
 
 
-  async verifyOtp (req: Request, res: Response) {
-
+  async verifyOtp(req: Request, res: Response) {
 
     try {
-      const { email, code } = req.body
-
-      if (!email) {
-          throw new AppError("Email is required", 400)
-        }
-
-      if (!validator.isEmail(email)) {
-        throw new AppError("Invalid email format", 400)
-      }
-
-
-
-      if (!code) {
-          throw new AppError("OtpCode is required", 400)
-        }
-
-      const token = await this.otpService.verifyOtp(email, code)
+      const validatedData = verifyOtpSchema.parse(req.body);
+      const token = await this.otpService.verifyOtp(validatedData.email, validatedData.code);
 
       res.status(200).json({
         "message": "Otp verified successfully",
         "token": token
-      }); } catch (error) {
-      if (error instanceof AppError) {
+      });
+
+    } catch (error) {
+      if (error instanceof ZodError) {
+        res.status(400).json({
+          message: "Invalid input"
+        });
+      } else if (error instanceof AppError) {
         res.status(error.statusCode).json({
           message: error.message
         });
       } else {
         res.status(500).json({
           message: "Internal server error"
-        })
-
+        });
       }
     }
-
-
 
   };
 }
