@@ -79,6 +79,27 @@ export class OtpService {
 
   }
 
+  
+
+
+  async sendResetOtp(email: string) {
+  const repository = new OtpRepository();
+  const emailService = new EmailService();
+
+  const isUser = await repository.findUserByEmail(email);
+
+  if (!isUser) {
+    throw new AppError("Invalid credentials", 401);
+  }
+
+  const generateOtp: string = String(randomInt(100000, 1000000));
+
+  await repository.saveOtp(email, generateOtp);
+
+  await emailService.sendEmail(email, generateOtp);
+
+  }
+
 };
 
 
