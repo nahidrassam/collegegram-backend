@@ -2,11 +2,15 @@ import type { Request, Response, NextFunction } from "express";
 import { signupSchema } from "../schemas/auth.schema";
 
 
-export function validateSignupData(req: Request, res: Response, next: NextFunction) {
+export function validateSignupInput(req: Request, res: Response, next: NextFunction) {
     const result = signupSchema.safeParse(req.body) 
     if (result.success) {
+        req.body = result.data;
         next();
     } else {
-        next(result.error)
+        res.status(400).json({
+            success: false,
+            message: "Invalid input"
+        })
     }
 }

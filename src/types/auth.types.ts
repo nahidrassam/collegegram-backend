@@ -1,9 +1,11 @@
 export type User = {
+    email: string;
     username: string;
     password: string;
 }
 
-export type SignupBody = {
+export type SignupInput = {
+    email: string;
     username: string;
     password: string;
 }
