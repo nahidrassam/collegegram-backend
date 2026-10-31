@@ -24,3 +24,14 @@ export async function createUser(signupData: SignupInput) {
   )
   return user;
 }
+
+export async function findUser(identifier: string) {
+    return prisma.user.findFirst({
+        where: {
+            OR: [
+                { email: identifier },
+                { username: identifier }
+            ]
+        }
+    });
+}

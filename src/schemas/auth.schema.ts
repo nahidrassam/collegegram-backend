@@ -18,3 +18,14 @@ export const signupSchema = z.object({
     .regex(/[0-9]/, "Must contain at least one number")
     .regex(/[^a-zA-Z0-9]/, "Must contain at least one special character")
 });
+
+export const loginSchema = z.object({
+  identifier: z.union([
+    z.email(),
+    z.string().regex(
+      /^[a-z][a-z0-9]{4,}$/,
+      "Invalid username"
+    ),
+  ]),
+  password: z.string().min(1, "Password is required"),
+});

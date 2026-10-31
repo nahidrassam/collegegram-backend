@@ -9,3 +9,8 @@ export type SignupInput = {
     username: string;
     password: string;
 }
+
+export type LoginInput = {
+    identifier: string; // Email or username
+    password: string;
+};

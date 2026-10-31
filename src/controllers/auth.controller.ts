@@ -1,11 +1,11 @@
-import type { Request, Response, NextFunction } from "express";
+import type { Request, Response } from "express";
 import { signupUser } from "../services/auth.service";
-import { REPLCommand } from "node:repl";
+import { loginUser } from "../services/auth.service";
+
 
 export async function signup(
     req: Request,
     res: Response,
-    next: NextFunction
 ) {
     try {
         await signupUser(req.body);
@@ -18,6 +18,28 @@ export async function signup(
         res.status(409).json({
             success: false,
             message: "Email or username already exists",
+        })
+    }
+}
+
+
+export async function login(
+    req: Request,
+    res: Response,
+) {
+    try {
+        const token = await loginUser(req.body);
+
+        return res.status(200).json({
+            success: true,
+            message: "Login successful",
+            token: token,
+        });
+
+    } catch (error) {
+        return res.status(401).json({
+            success: false,
+            message: "Invalid username/email or password",
         })
     }
 }
