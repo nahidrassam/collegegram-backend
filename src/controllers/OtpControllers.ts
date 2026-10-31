@@ -1,5 +1,7 @@
-import { Request, Response, NextFunction } from "express";
-import { OtpService } from "../services/OtpServices";
+import { Request, Response } from "express";
+import { OtpService, AppError } from "../services/OtpServices";
+import validator from "validator";
+import { sendOtpSchema, verifyOtpSchema } from "../schemas/OtpSchema";
 
 
 
@@ -10,16 +12,20 @@ export class OtpController {
   async sendOtp (
     req: Request,
     res: Response,
-    next: NextFunction
   ) {
 
   
     try {
       const { email } = req.body
+     
           
       
       if (!email) {
-        throw new Error("Email is required")
+        throw new AppError("Email is required", 400)
+      }
+
+      if (!validator.isEmail(email)) {
+        throw new AppError("Invalid email format", 400)
       }
 
       await this.otpService.sendOtp(email)
@@ -29,12 +35,58 @@ export class OtpController {
       });
 
     } catch (error) {
-      next(error)
+      if (error instanceof AppError) {
+        res.status(error.statusCode).json({message: error.message});
+      } else {
+        res.status(500).json({
+          message: "Internal server error"
+        })
+      }
 
     }
-    
+
+  };
 
 
-  }
+  async verifyOtp (req: Request, res: Response) {
 
+
+    try {
+      const { email, code } = req.body
+
+      if (!email) {
+          throw new AppError("Email is required", 400)
+        }
+
+      if (!validator.isEmail(email)) {
+        throw new AppError("Invalid email format", 400)
+      }
+
+
+
+      if (!code) {
+          throw new AppError("OtpCode is required", 400)
+        }
+
+      const token = await this.otpService.verifyOtp(email, code)
+
+      res.status(200).json({
+        "message": "Otp verified successfully",
+        "token": token
+      }); } catch (error) {
+      if (error instanceof AppError) {
+        res.status(error.statusCode).json({
+          message: error.message
+        });
+      } else {
+        res.status(500).json({
+          message: "Internal server error"
+        })
+
+      }
+    }
+
+
+
+  };
 }

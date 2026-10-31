@@ -5,6 +5,23 @@ import { EmailService } from "./EmailService";
 import { TokenService } from "./TokenService";
 
 
+
+
+export class AppError extends Error {
+  statusCode: number;
+
+  constructor(message: string, statusCode: number) {
+    super(message)
+    this.statusCode = statusCode;
+    
+  }
+
+
+}
+
+
+
+
 export class OtpService {
   async sendOtp(email: string) {
 
@@ -16,7 +33,7 @@ export class OtpService {
     const isUser = await repository.findUserByEmail(email);
 
     if (!isUser) {
-      throw new Error("Invalid credentials");
+      throw new AppError("Invalid credentials", 401);
     }
 
 
@@ -40,17 +57,17 @@ export class OtpService {
   
 
     if (!savedOtp || savedOtp.otp_code === null) {
-    throw new Error("code not found")
+    throw new AppError("code not found", 400)
     }
 
     if (code !== savedOtp.otp_code) {
-      throw new Error ("Invalid code")
+      throw new AppError("Invalid code", 400)
     } 
 
     const user = await repository.findUserByEmail(email);
 
     if (!user) {
-      throw new Error("Invalid User")
+      throw new AppError("Invalid User", 401)
     }
 
     await repository.clearOtp(email);

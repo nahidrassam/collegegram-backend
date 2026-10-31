@@ -9,7 +9,7 @@ export class TokenService {
     return jwt.sign(
       { sub: userId },
       secret,
-      { expiresIn: "1h"}
+      { expiresIn: "24h"}
     );
 
   }
