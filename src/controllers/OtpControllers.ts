@@ -1,8 +1,9 @@
 import { Request, Response } from "express";
-import { OtpService, AppError } from "../services/OtpServices";
+import { OtpService } from "../services/OtpServices";
 import { sendOtpSchema, verifyOtpSchema } from "../schemas/OtpSchema";
 import { ZodError } from "zod";
 import { sendResetOtpSchema } from "../schemas/OtpSchema";
+import { AppError } from "../utils/AppError";
 
 export class OtpController {
 

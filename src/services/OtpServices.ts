@@ -3,21 +3,11 @@ import { OtpRepository } from "../repositories/OtpRepository";
 import { randomInt } from "crypto";
 import { EmailService } from "./EmailService";
 import { TokenService } from "./TokenService";
+import { AppError } from "../utils/AppError";
 
 
 
 
-export class AppError extends Error {
-  statusCode: number;
-
-  constructor(message: string, statusCode: number) {
-    super(message)
-    this.statusCode = statusCode;
-    
-  }
-
-
-}
 
 
 
@@ -79,7 +69,7 @@ export class OtpService {
 
   }
 
-  
+
 
 
   async sendResetOtp(email: string) {
