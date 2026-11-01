@@ -54,22 +54,22 @@ export function generateToken(userId: number): string {
 }
 
 export async function loginUser(loginData: LoginInput) {
-    const user = await findUser(loginData.identifier);
+const user = await findUser(loginData.identifier);
 
-    if (!user) {
-        throw new Error("Invalid credentials");
-    }
+if (!user) {
+    throw new Error("Invalid credentials");
+}
 
-    const isPasswordValid = await comparePassword(
-        loginData.password,
-        user.password
-    );
+const isPasswordValid = await comparePassword(
+    loginData.password,
+    user.password
+);
 
-    if (!isPasswordValid) {
-        throw new Error("Invalid credentials");
-    }
+if (!isPasswordValid) {
+    throw new Error("Invalid credentials");
+}
 
-    const token = generateToken(user.id);
+const token = generateToken(user.id);
 
-    return token;
+return token;
 }

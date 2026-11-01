@@ -1,5 +1,5 @@
 import { prisma } from "../lib/prisma";
-import { SignupInput } from "../types/auth.types";
+import type { SignupInput } from "../types/auth.types";
 
 export async function userExists(signupData: SignupInput) {
   const [emailExists, usernameExists] = await Promise.all([
@@ -32,11 +32,7 @@ export async function createUser(signupData: SignupInput) {
 
 export async function findUser(identifier: string) {
   return prisma.client.findFirst({
-    where: {
-      OR: [
-        { email: identifier },
-        { user_name: identifier },
-      ],
-    },
+    where: { OR: [{ email: identifier }, { user_name: identifier }] },
+    omit: { password: false },
   });
 }

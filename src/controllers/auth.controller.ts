@@ -27,19 +27,20 @@ export async function login(
     req: Request,
     res: Response,
 ) {
-    // try {
+    try {
         const token = await loginUser(req.body);
 
+        console.log(token)
         return res.status(200).json({
             success: true,
             message: "Login successful",
             token: token,
         });
 
-    // } catch (error) {
-    //     return res.status(401).json({
-    //         success: false,
-    //         message: "Invalid username/email or password",
-    //     })
-    // }
+    } catch (error) {
+        return res.status(401).json({
+            success: false,
+            message: "Invalid username/email or password",
+        })
+    }
 }
