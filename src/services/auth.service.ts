@@ -39,7 +39,7 @@ export async function comparePassword(
 ): Promise<boolean> {
     return bcrypt.compare(password, hashedPassword);
 }
-export function generateToken(userId: string): string {
+export function generateToken(userId: number): string {
     const secret = process.env.JWT_SECRET;
 
     if (!secret) {

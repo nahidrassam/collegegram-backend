@@ -19,19 +19,24 @@ export async function userExists(signupData: SignupInput) {
 
 export async function createUser(signupData: SignupInput) {
   const user = await prisma.client.create({
-    data: signupData,
+      data: {
+    email: signupData.email,
+    user_name: signupData.username,
+    password: signupData.password,
+  }
+
   }
   )
   return user;
 }
 
 export async function findUser(identifier: string) {
-    return prisma.user.findFirst({
-        where: {
-            OR: [
-                { email: identifier },
-                { username: identifier }
-            ]
-        }
-    });
+  return prisma.client.findFirst({
+    where: {
+      OR: [
+        { email: identifier },
+        { user_name: identifier },
+      ],
+    },
+  });
 }

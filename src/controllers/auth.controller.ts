@@ -27,7 +27,7 @@ export async function login(
     req: Request,
     res: Response,
 ) {
-    try {
+    // try {
         const token = await loginUser(req.body);
 
         return res.status(200).json({
@@ -36,10 +36,10 @@ export async function login(
             token: token,
         });
 
-    } catch (error) {
-        return res.status(401).json({
-            success: false,
-            message: "Invalid username/email or password",
-        })
-    }
+    // } catch (error) {
+    //     return res.status(401).json({
+    //         success: false,
+    //         message: "Invalid username/email or password",
+    //     })
+    // }
 }

@@ -1,11 +1,12 @@
 import express, { type Express } from "express";
 import { prisma } from "./lib/prisma";
-
+import authRouter from "../src/routes/auth.routes"
+import app from "./app";
 const PORT = Number(process.env.PORT) || 3000;
 
 function createApp(): Express {
-  const app = express();
   app.use(express.json());
+  app.use("/api/auth", authRouter);
   
   app.get("/test", async (_req, res) => {
       try {
