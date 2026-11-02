@@ -1,21 +1,16 @@
 import express, { type Express, type NextFunction, type Request, type Response } from "express";
 import { ZodError } from "zod";
 import { prisma } from "./lib/prisma";
-<<<<<<< HEAD
 import authRouter from "../src/routes/auth.routes"
+import otpRoutes from "../src/routes/OtpRoutes"
+import resetPassRouter from "../src/routes/reset-pass.routes"
 import app from "./app";
-=======
 import { AppError } from "./utils/AppError";
 
-import otpRoutes from "./routes/OtpRoutes";
-import resetPassRouter from "./routes/reset-pass.routes";
-
->>>>>>> 3731f8c5581fe25dd8482b2f8b1394f7c51efb92
 const PORT = Number(process.env.PORT) || 3000;
 
 function createApp(): Express {
   app.use(express.json());
-<<<<<<< HEAD
   app.use("/api/auth", authRouter);
   
   app.get("/test", async (_req, res) => {
@@ -26,20 +21,7 @@ function createApp(): Express {
             res.status(500).json({ status: "error", database: "disconnected" });
         }
     });
-    
-    prisma.$connect()
-      .then(() => {
-        console.log(`Connected to MySQL database "${process.env.DB_DATABASE}"`);
-        app.listen(PORT, () =>
-          console.log(`Server running on http://localhost:${PORT}`),
-        );
-      })
-      .catch((err) => {
-        console.error("Database connection failed:", err);
-        process.exit(1);
-      });
-=======
->>>>>>> 3731f8c5581fe25dd8482b2f8b1394f7c51efb92
+  
 
   app.use("/auth", otpRoutes);
   app.use("/api", resetPassRouter);

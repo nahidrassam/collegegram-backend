@@ -3,42 +3,39 @@ import jwt from "jsonwebtoken"
 import { createUser, userExists, findUser } from "../repositories/auth.repository";
 import type { LoginInput, SignupInput } from "../types/auth.types";
 
-
+// Signup
 async function ensureUserDoesNotExist(signupData: SignupInput) {
-    const { emailExists, usernameExists } = await userExists(signupData);
+    if(await userExists(signupData)){
+        throw new Error("User already exists");
+    };
+};
 
-    if (emailExists) {
-        throw new Error("Email already exists");
-    }
-
-    if (usernameExists) {
-        throw new Error("Username already exists");
-    }
-}
-
-async function hashPassword(password: string): Promise<string> {
-    return bcrypt.hash(password, 12);
+async function hashPassword(password: string) {
+    return bcrypt.hash(password, 10);
 }
 
 export async function signupUser(signupData: SignupInput) {
     await ensureUserDoesNotExist(signupData);
 
-    const hashed = await hashPassword(signupData.password);
+    const hashedPassword = await hashPassword(signupData.password);
 
     const newUser = {
         ...signupData,
-        password: hashed,
+        password: hashedPassword,
     };
 
     return await createUser(newUser);
 }
 
+// login
 export async function comparePassword(
     password: string,
     hashedPassword: string
 ): Promise<boolean> {
     return bcrypt.compare(password, hashedPassword);
 }
+
+
 export function generateToken(userId: number): string {
     const secret = process.env.JWT_SECRET;
 
@@ -55,8 +52,8 @@ export function generateToken(userId: number): string {
 
 export async function loginUser(loginData: LoginInput) {
 const user = await findUser(loginData.identifier);
-
 if (!user) {
+    console.log("user not found")
     throw new Error("Invalid credentials");
 }
 
@@ -66,6 +63,7 @@ const isPasswordValid = await comparePassword(
 );
 
 if (!isPasswordValid) {
+    console.log("password validation issue");
     throw new Error("Invalid credentials");
 }
 
