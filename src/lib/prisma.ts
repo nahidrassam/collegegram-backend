@@ -13,5 +13,5 @@ const adapter = new PrismaMariaDb({
 
 export const prisma = new PrismaClient({
   adapter,
-  omit: { client: { password: true } },
+  // omit: { client: { password: true } },
 });
