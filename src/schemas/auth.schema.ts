@@ -1,10 +1,11 @@
 import { z } from "zod";
 
 export const signupSchema = z.object({
-    email: z.email(),
+    email: z.email().max(50, "Email must not exceed 50 characters"),
     username: z
     .string()
     .min(5, "Username must be at least 5 characters")
+    .max(50, "Username must not exceed 50 characters").max(50)
     .regex(
     /^[a-z][a-z0-9]*$/,
     "Username must start with a lowercase letter and contain only lowercase letters and numbers"
