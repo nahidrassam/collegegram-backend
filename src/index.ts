@@ -1,9 +1,7 @@
 import express, { type Express, type NextFunction, type Request, type Response } from "express";
 import { ZodError } from "zod";
 import { prisma } from "./lib/prisma";
-import authRouter from "../src/routes/auth.routes"
-import otpRoutes from "../src/routes/OtpRoutes"
-import resetPassRouter from "../src/routes/reset-pass.routes"
+import RegisterRouter from "./routes/register.routes"
 import app from "./app";
 import { AppError } from "./utils/AppError";
 
@@ -11,20 +9,7 @@ const PORT = Number(process.env.PORT) || 3000;
 
 function createApp(): Express {
   app.use(express.json());
-  app.use("/api/auth", authRouter);
-  
-  app.get("/test", async (_req, res) => {
-      try {
-          await prisma.$queryRaw`SELECT 1`;
-          res.json({ status: "ok", database: "connected" });
-        } catch (err) {
-            res.status(500).json({ status: "error", database: "disconnected" });
-        }
-    });
-  
-
-  app.use("/auth", otpRoutes);
-  app.use("/api", resetPassRouter);
+  app.use("/api", RegisterRouter);
 
   app.get("/test", async (_req, res) => {
     try {
@@ -40,6 +25,7 @@ function createApp(): Express {
     if (err instanceof AppError) return res.status(err.statusCode).json({ message: err.message });
     if (err instanceof ZodError) return res.status(400).json({ message: "Invalid input", issues: err.issues });
 
+    console.error(err);
     res.status(500).json({ message: "Internal server error" });
   });
 
