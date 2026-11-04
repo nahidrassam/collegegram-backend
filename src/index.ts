@@ -1,3 +1,4 @@
+import "dotenv/config";
 import express, { type Express, type NextFunction, type Request, type Response } from "express";
 import { ZodError } from "zod";
 import { prisma } from "./lib/prisma";
