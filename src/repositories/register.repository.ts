@@ -67,6 +67,10 @@ export class RegisterRepository {
     });
   }
 
+  async verify_status(email:string) {
+    return prisma.client.update({where: {email}, data: {is_verify : true}})
+  }
+
   //RESET PASS
   findByEmail(email: string): Promise<Omit<client, "password"> | null> {
     return prisma.client.findUnique({ where: { email } });
