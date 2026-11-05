@@ -1,0 +1,111 @@
+import { prisma } from "../lib/prisma";
+import type { CreatePostInput } from "../types/post.types";
+import type { UpdatePostInput } from "../types/post.types";
+
+export class PostRepository {
+  //get posts by user id
+  async findPostsByUserId(skip: number, take: number, userId: number) {
+    return prisma.post.findMany({
+      where: { user_id: userId },
+      skip,
+      take,
+      orderBy: {
+        created_at: "desc",
+      },
+      include: {
+        media: {
+          orderBy: {
+            position: "asc",
+          },
+        },
+        hashtags: {
+          include: {
+            hashtag: true,
+          },
+        },
+      },
+    });
+  }
+
+  //create posts
+  async createPost(postData: CreatePostInput) {
+    return prisma.$transaction(async (tx) => {
+      const newpost = await tx.post.create({
+        data: {
+          user_id: postData.userId,
+          caption: postData.caption,
+          is_close_friends: postData.isCloseFriends ?? false,
+          comments_disabled: postData.commentsDisabled ?? false,
+        },
+      });
+
+      await tx.postMedia.createMany({
+        data: postData.imageUrls.map((url, index) => ({
+          post_id: newpost.id,
+          image_url: url,
+          position: index,
+        })),
+      });
+
+      const hashtags = postData.hashtags ?? [];
+      const uniqueHashtags = [...new Set(hashtags)];
+
+      for (const hashtagName of uniqueHashtags) {
+        const hashtag = await tx.hashtag.upsert({
+          where: {
+            name: hashtagName,
+          },
+          create: {
+            name: hashtagName,
+          },
+          update: {},
+        });
+
+        await tx.postHashtag.create({
+          data: {
+            post_id: newpost.id,
+            hashtag_id: hashtag.id,
+          },
+        });
+      }
+
+      return tx.post.findUnique({
+        where: { id: newpost.id },
+        include: {
+          media: {
+            orderBy: {
+              position: "asc",
+            },
+          },
+          hashtags: {
+            include: {
+              hashtag: true,
+            },
+          },
+        },
+      });
+    });
+  }
+
+  //update posts
+  async updatePost(postId: number, updateData: UpdatePostInput) {}
+
+  //read post by id
+  async findPostById(postId: number) {
+    return prisma.post.findUnique({
+      where: { id: postId },
+      include: {
+        media: {
+          orderBy: {
+            position: "asc",
+          },
+        },
+        hashtags: {
+          include: {
+            hashtag: true,
+          },
+        },
+      },
+    });
+  }
+}
