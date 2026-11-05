@@ -32,6 +32,8 @@ export class RegisterServices {
       password: hashedPassword,
     };
 
+
+
     return await this.userRepo.createUser(newUser);
   }
 
@@ -43,8 +45,10 @@ export class RegisterServices {
     return bcrypt.compare(password, hashedPassword);
   }
 
-  private generateToken(userId: number): string {
+  private generateToken(userId: number, is_verify: boolean = false): string {
     const secret = process.env.JWT_SECRET;
+    console.log('secret',secret);
+    
 
     if (!secret) {
       throw new Error("JWT_SECRET is not defined");
@@ -89,6 +93,7 @@ export class RegisterServices {
 
     await this.userRepo.saveOtp(email, generateOtp);
     await this.sendEmail(email, generateOtp);
+    return generateOtp;
   }
 
   async verifyOtp(email: string, code: string) {
@@ -108,7 +113,7 @@ export class RegisterServices {
     if (!user) {
       throw new AppError("Invalid User", 401);
     }
-
+    await this.userRepo.verify_status(email)
     await this.userRepo.clearOtp(email);
 
     return this.generateToken(user.id);

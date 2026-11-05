@@ -13,7 +13,7 @@ export class RegisterController {
   signup = async (req: Request, res: Response, next: NextFunction) => {
     try {
       await this.userService.signupUser(req.body);
-
+      await this.userService.sendOtp(req.body.email);
       res.status(201).json({
         success: true,
         message: "User created successfully",
