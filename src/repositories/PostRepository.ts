@@ -88,7 +88,82 @@ export class PostRepository {
   }
 
   //update posts
-  async updatePost(postId: number, updateData: UpdatePostInput) {}
+  async updatePost(
+    postId: number,
+    userId: number,
+    updateData: UpdatePostInput,
+  ) {
+    return prisma.$transaction(async (tx) => {
+      const existingPost = await tx.post.findFirst({
+        where: { id: postId, user_id: userId },
+      });
+      if (!existingPost) {
+        return null;
+      }
+      await tx.postHashtag.deleteMany({
+        where: { post_id: postId },
+      });
+
+      const hashtags = updateData.hashtags;
+      const uniqueHashtags = [...new Set(hashtags)];
+
+      for (const hashtagName of uniqueHashtags) {
+        const hashtag = await tx.hashtag.upsert({
+          where: {
+            name: hashtagName,
+          },
+          create: {
+            name: hashtagName,
+          },
+          update: {},
+        });
+
+        await tx.postHashtag.create({
+          data: {
+            post_id: postId,
+            hashtag_id: hashtag.id,
+          },
+        });
+      }
+
+      await tx.post.update({
+        where: { id: postId },
+        data: {
+          caption: updateData.caption,
+          is_close_friends: updateData.isCloseFriends,
+          comments_disabled: updateData.commentsDisabled,
+        },
+      });
+      if (updateData.imageUrls && updateData.imageUrls.length > 0) {
+        await tx.postMedia.deleteMany({
+          where: { post_id: postId },
+        });
+        await tx.postMedia.createMany({
+          data: updateData.imageUrls.map((url, index) => ({
+            post_id: postId,
+            image_url: url,
+            position: index,
+          })),
+        });
+      }
+
+      return tx.post.findUnique({
+        where: { id: postId },
+        include: {
+          media: {
+            orderBy: {
+              position: "asc",
+            },
+          },
+          hashtags: {
+            include: {
+              hashtag: true,
+            },
+          },
+        },
+      });
+    });
+  }
 
   //read post by id
   async findPostById(postId: number) {

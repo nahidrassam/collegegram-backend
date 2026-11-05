@@ -9,7 +9,7 @@ export type CreatePostInput = {
 export type UpdatePostInput = {
   caption?: string;
   imageUrls?: string[];
-  hashtags?: string[];
+  hashtags: string[];
   isCloseFriends?: boolean;
   commentsDisabled?: boolean;
 };
