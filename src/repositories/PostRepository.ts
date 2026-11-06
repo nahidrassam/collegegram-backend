@@ -86,35 +86,35 @@ export class PostRepository {
       });
     });
   }
+// update post
+async updatePost(
+  postId: number,
+  userId: number,
+  updateData: UpdatePostInput,
+) {
+  return prisma.$transaction(async (tx) => {
+    const existingPost = await tx.post.findFirst({
+      where: { id: postId, user_id: userId },
+      include: {
+        media: true,
+      },
+    });
 
-  //update posts
-  async updatePost(
-    postId: number,
-    userId: number,
-    updateData: UpdatePostInput,
-  ) {
-    return prisma.$transaction(async (tx) => {
-      const existingPost = await tx.post.findFirst({
-        where: { id: postId, user_id: userId },
-      });
-      if (!existingPost) {
-        return null;
-      }
+    if (!existingPost) {
+      return null;
+    }
+
+    if (updateData.hashtags !== undefined) {
       await tx.postHashtag.deleteMany({
         where: { post_id: postId },
       });
 
-      const hashtags = updateData.hashtags;
-      const uniqueHashtags = [...new Set(hashtags)];
+      const uniqueHashtags = [...new Set(updateData.hashtags)];
 
       for (const hashtagName of uniqueHashtags) {
         const hashtag = await tx.hashtag.upsert({
-          where: {
-            name: hashtagName,
-          },
-          create: {
-            name: hashtagName,
-          },
+          where: { name: hashtagName },
+          create: { name: hashtagName },
           update: {},
         });
 
@@ -125,50 +125,57 @@ export class PostRepository {
           },
         });
       }
+    }
 
-      await tx.post.update({
-        where: { id: postId },
-        data: {
-          caption: updateData.caption,
-          is_close_friends: updateData.isCloseFriends,
-          comments_disabled: updateData.commentsDisabled,
-        },
-      });
-      if (updateData.imageUrls && updateData.imageUrls.length > 0) {
-        await tx.postMedia.deleteMany({
-          where: { post_id: postId },
-        });
-        await tx.postMedia.createMany({
-          data: updateData.imageUrls.map((url, index) => ({
-            post_id: postId,
-            image_url: url,
-            position: index,
-          })),
-        });
-      }
-
-      return tx.post.findUnique({
-        where: { id: postId },
-        include: {
-          media: {
-            orderBy: {
-              position: "asc",
-            },
-          },
-          hashtags: {
-            include: {
-              hashtag: true,
-            },
-          },
-        },
-      });
-    });
-  }
-
-  //read post by id
-  async findPostById(postId: number) {
-    return prisma.post.findUnique({
+    await tx.post.update({
       where: { id: postId },
+      data: {
+        caption: updateData.caption,
+        is_close_friends: updateData.isCloseFriends,
+        comments_disabled: updateData.commentsDisabled,
+      },
+    });
+
+    if (updateData.imageUrls !== undefined) {
+      await tx.postMedia.deleteMany({
+        where: { post_id: postId },
+      });
+
+      await tx.postMedia.createMany({
+        data: updateData.imageUrls.map((url, index) => ({
+          post_id: postId,
+          image_url: url,
+          position: index,
+        })),
+      });
+    }
+
+    const updatedPost = await tx.post.findUnique({
+      where: { id: postId },
+      include: {
+        media: {
+          orderBy: { position: "asc" },
+        },
+        hashtags: {
+          include: { hashtag: true },
+        },
+      },
+    });
+
+    return {
+      updatedPost,
+      oldImageUrls:
+        updateData.imageUrls !== undefined
+          ? existingPost.media.map((media) => media.image_url)
+          : [],
+    };
+  });
+}
+  
+  //find post by id
+  async findPostById(postId: number, userId: number) {
+    return prisma.post.findFirst({
+      where: { id: postId, user_id: userId },
       include: {
         media: {
           orderBy: {
