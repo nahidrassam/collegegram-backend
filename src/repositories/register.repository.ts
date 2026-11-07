@@ -39,6 +39,9 @@ export class RegisterRepository {
     });
   }
 
+  async findUserById(id: number) {
+    return prisma.client.findUnique({ where: { id: id } });
+  }
   //OTP SENDING
   async saveOtp(email: string, newCode: string) {
     return prisma.client.update({
@@ -67,8 +70,11 @@ export class RegisterRepository {
     });
   }
 
-  async verify_status(email:string) {
-    return prisma.client.update({where: {email}, data: {is_verify : true}})
+  async verify_status(email: string) {
+    return prisma.client.update({
+      where: { email },
+      data: { is_verify: true },
+    });
   }
 
   //RESET PASS
