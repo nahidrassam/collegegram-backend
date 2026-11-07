@@ -23,4 +23,17 @@ router.post(
   upload.array("images", 10),
   postController.createPost.bind(postController),
 );
+
+router.get(
+  "/posts/:postId",
+  authMiddleware,
+  postController.readPost.bind(postController),
+);
+
+router.put(
+  "/posts/:postId",
+  authMiddleware,
+  upload.array("images", 10),
+  postController.updatePost.bind(postController),
+);
 export default router;

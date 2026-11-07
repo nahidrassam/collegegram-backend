@@ -7,9 +7,9 @@ export type CreatePostInput = {
   commentsDisabled?: boolean;
 };
 export type UpdatePostInput = {
-  caption?: string;
+  caption: string;
   imageUrls?: string[];
-  hashtags?: string[];
-  isCloseFriends?: boolean;
-  commentsDisabled?: boolean;
+  hashtags: string[];
+  isCloseFriends: boolean;
+  commentsDisabled: boolean;
 };

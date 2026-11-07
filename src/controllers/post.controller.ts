@@ -1,13 +1,23 @@
 import type { Request, Response, NextFunction } from "express";
 import { PostService } from "../services/post.service";
+import {
+  getMyPostsSchema,
+  createPostSchema,
+  readPostSchema,
+  updatePostSchema,
+} from "../schemas/post-schema";
+import { unlink } from "node:fs/promises";
+import type { UpdatePostInput } from "../types/post.types";
 
 export class PostController {
   constructor(private readonly postService: PostService) {}
-  // Get posts authenticated user
+
+  // get post for auth user
   async getMyPosts(req: Request, res: Response, next: NextFunction) {
     try {
-      const page = Number(req.query.page ?? 1);
-      const limit = Number(req.query.limit ?? 10);
+      const validatedData = getMyPostsSchema.parse(req.query);
+      const { page, limit } = validatedData;
+
       const userId = req.user!.userId;
 
       const posts = await this.postService.getUserPosts(page, limit, userId);
@@ -25,21 +35,25 @@ export class PostController {
       next(error);
     }
   }
-  // Create post
+
+  // create post
   async createPost(req: Request, res: Response, next: NextFunction) {
     try {
-      const userId = req.user!.userId;
-      const files = Array.isArray(req.files) ? req.files : [];
-      const caption = req.body.caption;
-      const rawHashtags = req.body.hashtags;
-      const hashtags = Array.isArray(rawHashtags)
-        ? rawHashtags
-        : typeof rawHashtags === "string" && rawHashtags.trim()
-          ? [rawHashtags]
-          : [];
+      const validatedData = createPostSchema.parse(req.body);
 
-      const isCloseFriends = req.body.isCloseFriends === "true";
-      const commentsDisabled = req.body.commentsDisabled === "true";
+      const { caption, hashtags, isCloseFriends, commentsDisabled } =
+        validatedData;
+
+      const userId = req.user!.userId;
+
+      const files = Array.isArray(req.files) ? req.files : [];
+
+      if (files.length === 0) {
+        return res.status(400).json({
+          success: false,
+          message: "At least one image is required",
+        });
+      }
 
       const imageUrls = files.map((file) => `/uploads/posts/${file.filename}`);
 
@@ -63,6 +77,66 @@ export class PostController {
         data: post,
       });
     } catch (error) {
+      next(error);
+    }
+  }
+
+  //read post
+  async readPost(req: Request, res: Response, next: NextFunction) {
+    try {
+      const validatedData = readPostSchema.parse(req.params);
+      const { postId } = validatedData;
+      const userId = req.user!.userId;
+      const post = await this.postService.findPostById(postId, userId);
+
+      return res.status(200).json({
+        success: true,
+        message: "Post retrieved successfully",
+        data: post,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+  // update post
+  async updatePost(req: Request, res: Response, next: NextFunction) {
+    const files = Array.isArray(req.files) ? req.files : [];
+    let serviceStarted = false;
+    try {
+      const validatedData = readPostSchema.parse(req.params);
+      const { postId } = validatedData;
+      const validatedBody = updatePostSchema.parse(req.body);
+
+      const imageUrls =
+        files.length > 0
+          ? files.map((file) => `/uploads/posts/${file.filename}`)
+          : undefined;
+      const uploadedFilePaths = files.map((file) => file.path);
+      const userId = req.user!.userId;
+      const updateData: UpdatePostInput = {
+        caption: validatedBody.caption,
+        hashtags: validatedBody.hashtags,
+        isCloseFriends: validatedBody.isCloseFriends,
+        commentsDisabled: validatedBody.commentsDisabled,
+        imageUrls,
+      };
+      serviceStarted = true;
+      const result = await this.postService.updatePost(
+        postId,
+        userId,
+        updateData,
+        uploadedFilePaths,
+      );
+      return res.status(200).json({
+        success: true,
+        message: "Post updated successfully",
+        data: result,
+      });
+    } catch (error) {
+      if (!serviceStarted) {
+        await Promise.allSettled(files.map((file) => unlink(file.path)));
+      }
+
       next(error);
     }
   }

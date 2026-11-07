@@ -5,7 +5,7 @@ import { unlink } from "node:fs/promises";
 import path from "node:path";
 export class PostService {
   constructor(private readonly postRepo: PostRepository) {}
-  // get user posts with pagination
+  // get post for auth user with pagination
   async getUserPosts(page: number, limit: number, userId: number) {
     if (
       Number.isInteger(page) &&
@@ -19,7 +19,7 @@ export class PostService {
     }
     throw new AppError("Invalid page or limit values", 400);
   }
-  // find post by id
+  // find post by id (read)
   async findPostById(postId: number, userId: number) {
     const post = await this.postRepo.findPostById(postId, userId);
     if (!post) {
