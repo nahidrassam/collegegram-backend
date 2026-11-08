@@ -70,6 +70,7 @@ export class RegisterServices {
     }
 
     const token = this.generateToken(user.id);
+    console.log("token ", token);
 
     return token;
   }
@@ -77,6 +78,7 @@ export class RegisterServices {
   //OTP SENDING
   private async sendEmail(email: string, otpCode: string) {
     console.log("is done");
+    console.log("otp ", otpCode);
   }
 
   async sendOtp(email: string) {

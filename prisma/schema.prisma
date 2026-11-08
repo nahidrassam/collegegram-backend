@@ -9,23 +9,34 @@ datasource db {
 }
 
 model client {
-  id        Int    @id @default(autoincrement())
-  email     String @unique(map: "IDX_6436cc6b79593760b9ef921ef1") @db.VarChar(50)
-  user_name String @unique(map: "IDX_1b6445a965a2a2b68c87479b46") @db.VarChar(50)
-  password  String @db.VarChar(255)
-  is_verify Boolean @default(false) @db.TinyInt
-  otp_code  String? @db.VarChar(6)
+  id        Int      @id @default(autoincrement())
+  email     String   @unique(map: "IDX_6436cc6b79593760b9ef921ef1") @db.VarChar(50)
+  user_name String   @unique(map: "IDX_1b6445a965a2a2b68c87479b46") @db.VarChar(50)
+  password  String   @db.VarChar(255)
+  is_verify Boolean  @default(false) @db.TinyInt
+  otp_code  String?  @db.VarChar(6)
+  profile   Profile?
+  posts     Post[]
+}
 
-  posts Post[]
-} 
+model Profile {
+  id           Int     @id @default(autoincrement())
+  client_id    Int     @unique
+  profile_pic  String? @db.VarChar(600)
+  display_name String? @db.VarChar(50)
+  bio          String? @db.VarChar(160)
+  link         String? @db.VarChar(600)
+  client       client  @relation(fields: [client_id], references: [id])
+}
+
 model Post {
-  id                 Int      @id @default(autoincrement())
-  user_id            Int
-  caption            String   @db.Text
-  is_close_friends   Boolean  @default(false)
-  comments_disabled  Boolean  @default(false)
-  created_at         DateTime @default(now())
-  updated_at         DateTime @updatedAt
+  id                Int      @id @default(autoincrement())
+  user_id           Int
+  caption           String   @db.Text
+  is_close_friends  Boolean  @default(false)
+  comments_disabled Boolean  @default(false)
+  created_at        DateTime @default(now())
+  updated_at        DateTime @updatedAt
 
   user  client      @relation(fields: [user_id], references: [id])
   media PostMedia[]

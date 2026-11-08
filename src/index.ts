@@ -7,6 +7,7 @@ import express, {
 import { ZodError } from "zod";
 import { prisma } from "./lib/prisma";
 import RegisterRouter from "./routes/register.routes";
+import ProfileRouter from "./routes/profile.routes";
 import app from "./app";
 import { AppError } from "./utils/AppError";
 import PostRouter from "./routes/post.routes";
@@ -19,7 +20,8 @@ function createApp(): Express {
   app.use("/uploads", express.static(path.join(process.cwd(), "uploads")));
   app.use("/api", RegisterRouter);
   app.use("/api", PostRouter);
-
+  app.use("/api", ProfileRouter);
+  app.use("/uploads", express.static("uploads"));
   app.get("/test", async (_req, res) => {
     try {
       await prisma.$queryRaw`SELECT 1`;

@@ -1,0 +1,58 @@
+### Login
+POST http://localhost:3000/api/login
+Content-Type: application/json
+
+{
+  "email": "arghavan@gmail.com",
+  "password": "Abc1234@"
+}
+###
+GET http://localhost:3000/api/profile
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOjI0LCJpYXQiOjE3OTQwMDM4MzAsImV4cCI6MTc5NDA5MDIzMH0.QJM5vwk64vGwnnd8P-ni1r4b-DbUAiempk38FxOtQD8
+### Create Profile
+PUT http://localhost:3000/api/profile
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOjI0LCJpYXQiOjE3OTQwMDM4MzAsImV4cCI6MTc5NDA5MDIzMH0.QJM5vwk64vGwnnd8P-ni1r4b-DbUAiempk38FxOtQD8
+Content-Type: multipart/form-data; boundary=MyBoundary
+
+--MyBoundary
+Content-Disposition: form-data; name="display_name"
+
+Arghavan
+--MyBoundary
+Content-Disposition: form-data; name="bio"
+
+I am arghavan
+--MyBoundary
+Content-Disposition: form-data; name="link"
+
+https://example.com
+--MyBoundary
+Content-Disposition: form-data; name="profile_pic"; filename="images.jpeg"
+Content-Type: image/jpeg
+
+< /Users/ArghavanAnsari/Downloads/images.jpeg
+--MyBoundary--
+
+### Update Profile
+PUT http://localhost:3000/api/profile
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOjI0LCJpYXQiOjE3OTQwMDM4MzAsImV4cCI6MTc5NDA5MDIzMH0.QJM5vwk64vGwnnd8P-ni1r4b-DbUAiempk38FxOtQD8
+Content-Type: multipart/form-data; boundary=MyBoundary
+
+--MyBoundary
+Content-Disposition: form-data; name="display_name"
+
+Arghavani
+--MyBoundary
+Content-Disposition: form-data; name="bio"
+
+I am arghavan ansari
+--MyBoundary
+Content-Disposition: form-data; name="link"
+
+https://example.com
+--MyBoundary
+Content-Disposition: form-data; name="profile_pic"; filename="images.jpeg"
+Content-Type: image/jpeg
+
+< /Users/ArghavanAnsari/Downloads/images-2.jpeg
+--MyBoundary--

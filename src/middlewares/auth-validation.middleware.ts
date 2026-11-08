@@ -1,6 +1,7 @@
-import type { Request, Response, NextFunction } from "express";
+import type { Request, Response, NextFunction, RequestHandler } from "express";
 import { loginSchema, signupSchema } from "../schemas/auth.schema";
 import jwt from "jsonwebtoken";
+import { profileSchema } from "../schemas/profile.schema";
 export function validateSignupInput(
   req: Request,
   res: Response,
@@ -65,4 +66,19 @@ export function authMiddleware(
   } catch {
     return res.status(401).json({ message: "Invalide token" });
   }
+}
+export function validatProfileData(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) {
+  const validatedProfile = profileSchema.safeParse(req.body);
+  if (validatedProfile.success) {
+    req.body = validatedProfile.data;
+    next();
+  } else
+    res.status(400).json({
+      success: false,
+      message: validatedProfile.error.issues,
+    });
 }
