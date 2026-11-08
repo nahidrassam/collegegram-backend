@@ -1,8 +1,7 @@
 import type { Request, Response, NextFunction, RequestHandler } from "express";
 import { loginSchema, signupSchema } from "../schemas/auth.schema";
-import jwt, { TokenExpiredError } from "jsonwebtoken";
+import jwt from "jsonwebtoken";
 import { profileSchema } from "../schemas/profile.schema";
-
 export function validateSignupInput(
   req: Request,
   res: Response,
