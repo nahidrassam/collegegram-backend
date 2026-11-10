@@ -8,6 +8,11 @@ datasource db {
   provider = "mysql"
 }
 
+enum FollowStatus {
+    PENDING
+    ACCEPTED
+}
+
 model client {
   id        Int      @id @default(autoincrement())
   email     String   @unique(map: "IDX_6436cc6b79593760b9ef921ef1") @db.VarChar(50)
@@ -17,6 +22,51 @@ model client {
   otp_code  String?  @db.VarChar(6)
   profile   Profile?
   posts     Post[]
+  
+  is_private Boolean @default(false)
+  created_at DateTime @default(now())
+  
+  followers Follow[] @relation("FollowedUser")
+  following Follow[] @relation("FollowerUser")
+
+  blocking Block[] @relation("Blocker")
+  blockedBy Block[] @relation("Blocked")
+}
+
+model Follow {
+    follower client   @relation("FollowerUser", fields: [followerId], references: [id], onDelete: Cascade)
+    followerId Int
+    following client  @relation("FollowedUser", fields: [followingId], references: [id], onDelete: Cascade)
+    followingId Int
+    status FollowStatus @default(ACCEPTED)
+    created_at DateTime @default(now())
+
+    closeFriend CloseFriend?
+
+    @@id([followerId, followingId])
+    @@index([followingId, status]) 
+}
+
+model CloseFriend {
+    ownerId Int 
+    friendId Int
+    created_at DateTime @default(now())
+
+    follow Follow @relation(fields: [friendId, ownerId], references: [followerId, followingId], onDelete:Cascade)
+
+    @@id([ownerId, friendId])
+    @@index([friendId])
+}
+
+model Block {
+    blocker   client     @relation("Blocker", fields: [blockerId], references: [id], onDelete: Cascade)
+    blockerId Int
+    blocked   client     @relation("Blocked", fields: [blockedId], references: [id], onDelete: Cascade)
+    blockedId Int
+    createdAt DateTime @default(now())
+  
+    @@id([blockerId, blockedId])
+    @@index([blockedId])
 }
 
 model Profile {
@@ -26,7 +76,7 @@ model Profile {
   display_name String? @db.VarChar(50)
   bio          String? @db.VarChar(160)
   link         String? @db.VarChar(600)
-  client       client  @relation(fields: [client_id], references: [id])
+  client       client  @relation(fields: [client_id], references: [id], onDelete:Cascade)
 }
 
 model Post {
@@ -38,10 +88,11 @@ model Post {
   created_at        DateTime @default(now())
   updated_at        DateTime @updatedAt
 
-  user  client      @relation(fields: [user_id], references: [id])
+  user  client      @relation(fields: [user_id], references: [id], onDelete:Cascade)
   media PostMedia[]
 
   hashtags PostHashtag[]
+  @@index([user_id, created_at])
 }
 
 model PostMedia {
@@ -70,4 +121,5 @@ model PostHashtag {
   hashtag Hashtag @relation(fields: [hashtag_id], references: [id], onDelete: Cascade)
 
   @@id([post_id, hashtag_id])
+  @@index([hashtag_id])
 }
