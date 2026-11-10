@@ -1,6 +1,18 @@
-import { client, Follow, FollowStatus } from "../generated/prisma/client";
+import { FollowStatus } from "../generated/prisma/client";
 import { prisma } from "../lib/prisma";
-import { TargetUser } from "../types/follow.types";
+import { RelationShipUsers } from "../types/follow.types";
+
+const userSelect = {
+  id: true,
+  user_name: true,
+  profile: {
+    select: {
+      display_name: true,
+      profile_pic: true,
+      bio: true,
+    },
+  },
+} as const;
 
 export class FollowManagementRepository {
   async User(targetId: number) {
@@ -61,23 +73,25 @@ export class FollowManagementRepository {
     });
   }
 
-  async followersCount() {
+  async userRelationship(
+    viewerId: number,
+    targetId: number,
+  ): Promise<RelationShipUsers> {
+    const rows = await prisma.follow.findMany({
+      where: {
+        OR: [
+          { followerId: viewerId, followingId: targetId },
+          { followerId: targetId, followingId: viewerId },
+        ],
+      },
+      select: {
+        followerId: true,
+        status: true,
+      },
+    });
+    const mine = rows.find((r) => r.followerId === viewerId)?.status ?? null;
+    const theirs = rows.find((r) => r.followerId === targetId)?.status ?? null;
 
-  }
-
-  async followingsCount() {
-
-  }
-
-  async followersList() {
-
-  }
-
-  async followingList() {
-
-  }
-
-  async situationUsers() {
-    
+    return { iFollowThem: mine, theyFollowMe: theirs };
   }
 }
