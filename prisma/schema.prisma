@@ -54,6 +54,7 @@ model CloseFriend {
 
     follow Follow @relation(fields: [friendId, ownerId], references: [followerId, followingId], onDelete:Cascade)
 
+    @@unique([friendId, ownerId])
     @@id([ownerId, friendId])
     @@index([friendId])
 }
