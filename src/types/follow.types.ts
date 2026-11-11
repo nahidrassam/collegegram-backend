@@ -1,24 +1,33 @@
-import { Follow, FollowStatus } from "../generated/prisma/client";
+import { FollowStatus } from "../generated/prisma/client";
 
-export interface TargetUser {
-  is_private: boolean;
+export interface UserProfileInfo {
+  display_name: string | null;
+  profile_pic: string | null;
+  bio: string | null;
+}
+export interface UserBasic {
+  id: number;
   user_name: string;
-  status: FollowStatus;
-  profile: {
-    display_name: string | null;
-    profile_pic: string | null;
-    bio: string | null;
-  } | null ;
-  followers: Follow[] | null;
-  following: Follow[] | null;
+  is_private: boolean;
+}
+export interface UserPublicProfile extends UserBasic {
+  profile: UserProfileInfo | null;
+  followersCount: number;
+  followingCount: number;
 }
 
-export interface RelationShipUsers {
-    iFollowThem: string | null;
-    theyFollowMe: string | null
+export interface FollowResult {
+  user_name: string;
+  is_private: boolean;
+  status: FollowStatus;
+}
+
+export interface RelationshipUsers {
+  iFollowThem: FollowStatus | null;
+  theyFollowMe: FollowStatus | null;
 }
 
 export interface Message {
-    message: string;
-    statusCode: number;
+  message: string;
+  statusCode: number;
 }

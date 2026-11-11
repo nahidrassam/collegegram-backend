@@ -1,33 +1,49 @@
-import { FollowStatus } from "../generated/prisma/client";
+import { FollowStatus, Prisma } from "../generated/prisma/client";
 import { prisma } from "../lib/prisma";
-import { RelationShipUsers } from "../types/follow.types";
+import {
+  RelationshipUsers,
+  UserBasic,
+  UserPublicProfile,
+} from "../types/follow.types";
 
-const userSelect = {
-  id: true,
-  user_name: true,
-  profile: {
-    select: {
-      display_name: true,
-      profile_pic: true,
-      bio: true,
-    },
-  },
+const profileSelect = {
+  display_name: true,
+  profile_pic: true,
+  bio: true,
 } as const;
 
 export class FollowManagementRepository {
-  async findUser(targetId: number) {
-    return await prisma.client.findUnique({
-      where: { id: targetId },
+  async findUserBasic(userId: number): Promise<UserBasic | null> {
+    return prisma.client.findUnique({
+      where: { id: userId },
+      select: { id: true, user_name: true, is_private: true },
+    });
+  }
+
+  async findUserProfile(userId: number): Promise<UserPublicProfile | null> {
+    const user = await prisma.client.findUnique({
+      where: { id: userId },
       select: {
-        is_private: true,
+        id: true,
         user_name: true,
-        followers: true,
-        following: true,
-        profile: {
-          select: { display_name: true, profile_pic: true, bio: true },
+        is_private: true,
+        profile: { select: profileSelect },
+        _count: {
+          select: {
+            followers: { where: { status: "ACCEPTED" } },
+            following: { where: { status: "ACCEPTED" } },
+          },
         },
       },
     });
+    if (!user) return null;
+
+    const { _count, ...rest } = user;
+    return {
+      ...rest,
+      followersCount: _count.followers,
+      followingCount: _count.following,
+    };
   }
 
   async followUser(
@@ -35,15 +51,23 @@ export class FollowManagementRepository {
     followingId: number,
     status: FollowStatus,
   ) {
-    return await prisma.follow.upsert({
-      where: { followerId_followingId: { followerId, followingId } },
-      update: {},
-      create: {
-        followerId,
-        followingId,
-        status,
-      },
-    });
+    try {
+      return await prisma.follow.upsert({
+        where: { followerId_followingId: { followerId, followingId } },
+        update: {},
+        create: { followerId, followingId, status },
+      });
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === "P2002"
+      ) {
+        return await prisma.follow.findUniqueOrThrow({
+          where: { followerId_followingId: { followerId, followingId } },
+        });
+      }
+      throw error;
+    }
   }
 
   async isBlocked(followerId: number, targetId: number): Promise<boolean> {
@@ -58,27 +82,29 @@ export class FollowManagementRepository {
     return count > 0;
   }
 
-  async acceptFollow(followerId: number, ownerId: number) {
-    return await prisma.follow.updateMany({
+  async acceptFollow(followerId: number, ownerId: number): Promise<number> {
+    const { count } = await prisma.follow.updateMany({
       where: { followerId, followingId: ownerId, status: "PENDING" },
       data: { status: "ACCEPTED" },
     });
+    return count;
   }
 
   async deleteFollow(
     followerId: number,
     followingId: number,
     status?: FollowStatus,
-  ) {
-    return await prisma.follow.deleteMany({
+  ): Promise<number> {
+    const { count } = await prisma.follow.deleteMany({
       where: { followerId, followingId, status },
     });
+    return count;
   }
 
   async userRelationship(
     viewerId: number,
     targetId: number,
-  ): Promise<RelationShipUsers> {
+  ): Promise<RelationshipUsers> {
     const rows = await prisma.follow.findMany({
       where: {
         OR: [

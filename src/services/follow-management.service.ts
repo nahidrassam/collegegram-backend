@@ -1,7 +1,7 @@
 import { FollowManagementRepository } from "../repositories/follow-management.repository";
 import { AppError } from "../utils/AppError";
-import { TargetUser, Message } from "../types/follow.types";
-import { FollowStatus } from "../generated/prisma/enums";
+import { FollowResult, Message } from "../types/follow.types";
+import { FollowStatus } from "../generated/prisma/client";
 
 export class FollowManagementService {
   constructor(private readonly followManageRepo: FollowManagementRepository) {}
@@ -9,56 +9,73 @@ export class FollowManagementService {
   async followUser(
     followerId: number,
     followingId: number,
-  ): Promise<TargetUser | Error> {
+  ): Promise<FollowResult | Error> {
     //its me?
     if (followerId === followingId)
-      return new AppError("You can not follow yourself!", 405);
+      throw new AppError("You can not follow yourself!", 400);
 
     //ispriate?
-    const user = await this.followManageRepo.findUser(followingId);
+    const user = await this.followManageRepo.findUserBasic(followingId);
     if (!user) throw new AppError("user not found", 404);
-    const userStatus = user.is_private
-      ? ("PENDING" as FollowStatus)
-      : ("ACCEPTED" as FollowStatus);
 
     //isblock?
     const isBlocked = await this.followManageRepo.isBlocked(
       followerId,
       followingId,
     );
-    if (isBlocked) return new AppError("Not alloewd", 405);
+    if (isBlocked) throw new AppError("Not allowed", 405);
+    const userStatus: FollowStatus = user.is_private ? "PENDING" : "ACCEPTED";
 
     //follow
-    await this.followManageRepo.followUser(followerId, followingId, userStatus);
+    const follow = await this.followManageRepo.followUser(
+      followerId,
+      followingId,
+      userStatus,
+    );
 
-    const valueToReturn = { ...user, status: userStatus };
-    return valueToReturn;
+    return {
+      user_name: user.user_name,
+      is_private: user.is_private,
+      status: follow.status,
+    };
   }
 
   async unfollowUser(
-    followerId: number,
-    followingId: number,
+    currentUserId: number,
+    targetId: number,
   ): Promise<Message> {
-    const user = await this.followManageRepo.findUser(followingId);
-    if (!user) throw new AppError("user not found", 404);
-
-    await this.followManageRepo.deleteFollow(followerId, followingId);
+    const count = await this.followManageRepo.deleteFollow(
+      currentUserId,
+      targetId,
+    );
+    if (count === 0) throw new AppError("You are not following this user", 404);
 
     return { message: "User unfollowed", statusCode: 204 };
   }
 
-  async rejectFollowReq(
-    followerId: number,
-    followingId: number,
+  async acceptFollowReq(
+    currentUserId: number,
+    requesterId: number,
   ): Promise<Message> {
-    const user = await this.followManageRepo.findUser(followerId);
-    if (!user) throw new AppError("user not found", 404);
+    const count = await this.followManageRepo.acceptFollow(
+      requesterId,
+      currentUserId,
+    );
+    if (count === 0) throw new AppError("Follow request not found", 404);
 
-    await this.followManageRepo.deleteFollow(
-      followerId,
-      followingId,
+    return { message: "Follow request accepted", statusCode: 200 };
+  }
+
+  async rejectFollowReq(
+    currentUserId: number,
+    requesterId: number,
+  ): Promise<Message> {
+    const count = await this.followManageRepo.deleteFollow(
+      requesterId,
+      currentUserId,
       "PENDING",
     );
+    if (count === 0) throw new AppError("Follow request not found", 404);
 
     return { message: "Follow request rejected", statusCode: 204 };
   }
