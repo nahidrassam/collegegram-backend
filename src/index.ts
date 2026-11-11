@@ -12,6 +12,8 @@ import app from "./app";
 import { AppError } from "./utils/AppError";
 import PostRouter from "./routes/post.routes";
 import path from "node:path";
+import PrivacyRouter from "./routes/privacy.routes";
+
 
 const PORT = Number(process.env.PORT) || 3000;
 
@@ -21,6 +23,7 @@ function createApp(): Express {
   app.use("/api", RegisterRouter);
   app.use("/api", PostRouter);
   app.use("/api", ProfileRouter);
+  app.use("/api", PrivacyRouter);
   app.use("/uploads", express.static("uploads"));
   app.get("/test", async (_req, res) => {
     try {

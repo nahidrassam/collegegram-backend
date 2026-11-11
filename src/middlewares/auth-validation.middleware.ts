@@ -2,6 +2,9 @@ import type { Request, Response, NextFunction, RequestHandler } from "express";
 import { loginSchema, signupSchema } from "../schemas/auth.schema";
 import jwt from "jsonwebtoken";
 import { profileSchema } from "../schemas/profile.schema";
+import { privacySchema } from "../schemas/privacy.schema";
+
+
 export function validateSignupInput(
   req: Request,
   res: Response,
@@ -81,4 +84,24 @@ export function validatProfileData(
       success: false,
       message: validatedProfile.error.issues,
     });
+}
+
+
+
+export function validatePrivacyInput(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) {
+  const result = privacySchema.safeParse(req.body);
+
+  if (result.success) {
+    req.body = result.data;
+    next();
+  } else {
+    res.status(400).json({
+      success: false,
+      message: "Invalid input",
+    });
+  }
 }
