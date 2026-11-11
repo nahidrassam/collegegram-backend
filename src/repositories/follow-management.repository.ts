@@ -15,12 +15,14 @@ const userSelect = {
 } as const;
 
 export class FollowManagementRepository {
-  async User(targetId: number) {
+  async findUser(targetId: number) {
     return await prisma.client.findUnique({
       where: { id: targetId },
       select: {
         is_private: true,
         user_name: true,
+        followers: true,
+        following: true,
         profile: {
           select: { display_name: true, profile_pic: true, bio: true },
         },
