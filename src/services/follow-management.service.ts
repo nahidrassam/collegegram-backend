@@ -9,7 +9,7 @@ export class FollowManagementService {
   async followUser(
     followerId: number,
     followingId: number,
-  ): Promise<FollowResult | Error> {
+  ): Promise<FollowResult> {
     //its me?
     if (followerId === followingId)
       throw new AppError("You can not follow yourself!", 400);
