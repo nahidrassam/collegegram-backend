@@ -42,4 +42,29 @@ export class ProfileController {
       next(error);
     }
   };
+
+
+  
+
+  getOtherUserProfile = async (
+    req: Request<{ username: string }>,
+    res: Response,
+    next: NextFunction
+  ) => {
+    try {
+      const profile = await this.profileService.getOtherUserProfile(
+        req.params.username,
+        req.user!.userId
+      );
+
+      return res.status(200).json({
+        success: true,
+        message: "profile found",
+        ...profile,
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
 }

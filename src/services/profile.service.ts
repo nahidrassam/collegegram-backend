@@ -2,6 +2,7 @@ import { Profile } from "../generated/prisma/client";
 import { ProfileRepository } from "../repositories/profile.repository";
 import { RegisterRepository } from "../repositories/register.repository";
 import { AppError } from "../utils/AppError";
+import { PostRepository } from "../repositories/post.repository";
 
 type profileInfo = Omit<Profile, "id" | "client_id">;
 
@@ -9,6 +10,7 @@ export class ProfileServices {
   constructor(
     private readonly profileRepository: ProfileRepository,
     private readonly userRepository: RegisterRepository,
+    private readonly postRepository: PostRepository,
   ) {}
 
   async getProfile(userId: number) {
@@ -67,4 +69,76 @@ export class ProfileServices {
       throw new AppError("Something went wronge", 500);
     }
   }
+
+
+
+
+
+
+
+  async getOtherUserProfile(username: string, viewerId: number) {
+    
+    if (!username || typeof username !== "string") {
+      throw new AppError("Invalid username", 400);}
+
+    const targetUser = await this.profileRepository.findOtherUserProfile(username);
+
+
+    if (!targetUser) {
+      throw new AppError("User not found", 404);}
+
+
+    const blockedViewer = await this.profileRepository.findBlockRelation(
+      targetUser.id,
+      viewerId
+    );
+
+    if (blockedViewer) {
+      throw new AppError("User not found", 404)
+    }
+
+    const blockedUser = await this.profileRepository.findBlockRelation(
+      viewerId,
+      targetUser.id  
+    );
+
+    const follow = await this.profileRepository.findFollowRelation(
+      viewerId,
+      targetUser.id
+    );
+
+    const canSeePosts = !blockedUser && (!targetUser.is_private || follow?.status === "ACCEPTED")
+
+    const closeFriend = await this.profileRepository.findCloseFriendRelation(
+      viewerId,
+      targetUser.id
+    );
+
+    const canSeeCloseFriends = !!closeFriend && canSeePosts;
+
+    const posts = await this.postRepository.findVisiblePosts(
+      targetUser.id,
+      canSeePosts,
+      canSeeCloseFriends
+    );
+
+    return {
+    user: {
+      id: targetUser.id,
+      user_name: targetUser.user_name,
+      is_private: targetUser.is_private,
+      profile: targetUser.profile,
+      followers_count: targetUser._count.followers,
+      following_count: targetUser._count.following,
+    },
+    posts,
+    };
+  }
+
+
+
+
 }
+
+
+
