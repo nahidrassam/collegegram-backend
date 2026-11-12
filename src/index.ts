@@ -11,6 +11,7 @@ import ProfileRouter from "./routes/profile.routes";
 import app from "./app";
 import { AppError } from "./utils/AppError";
 import PostRouter from "./routes/post.routes";
+import HomeRouter from "./routes/home.routes";
 import path from "node:path";
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -22,6 +23,7 @@ function createApp(): Express {
   app.use("/api", PostRouter);
   app.use("/api", ProfileRouter);
   app.use("/uploads", express.static("uploads"));
+  app.use("/api", HomeRouter);
   app.get("/test", async (_req, res) => {
     try {
       await prisma.$queryRaw`SELECT 1`;
