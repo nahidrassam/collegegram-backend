@@ -1,0 +1,13 @@
+$kind: http-request
+url: "{{baseUrl}}/login"
+method: POST
+body:
+  type: json
+  content: '{ "identifier": "nrsam1999@gmail.com", "password": "Nahid@137878" }'
+scripts:
+  - type: afterResponse
+    code: "const res = pm.response.json();\r
+
+      pm.environment.set(\"tokenA\", res.token);"
+    language: text/javascript
+order: 1000
