@@ -1,0 +1,11 @@
+$kind: http-request
+url: "{{baseUrl}}/users/{{idA}}/follow"
+method: POST
+body:
+  type: json
+  content: ""
+auth:
+  type: bearer
+  credentials:
+    token: "{{tokenB}}"
+order: 4000
