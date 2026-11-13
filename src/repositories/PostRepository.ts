@@ -180,4 +180,48 @@ export class PostRepository {
       },
     });
   }
+
+
+
+
+
+
+async findVisiblePosts(
+  userId: number,
+  canSeePosts: boolean,
+  canSeeCloseFriends: boolean
+) {
+  if (!canSeePosts) {
+    return [];
+  }
+
+  const posts = await prisma.post.findMany({
+    where: {
+      user_id: userId,
+      ...(canSeeCloseFriends
+        ? {}
+        : { is_close_friends: false }),
+    },
+    orderBy: {
+      created_at: "desc",
+    },
+    include: {
+      media: {
+        orderBy: {
+          position: "asc",
+        },
+      },
+      hashtags: {
+        include: {
+          hashtag: true,
+        },
+      },
+    },
+  });
+
+  return posts;
 }
+
+}
+
+
