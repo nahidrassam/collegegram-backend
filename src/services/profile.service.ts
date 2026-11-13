@@ -1,8 +1,9 @@
+
 import { Profile } from "../generated/prisma/client";
 import { ProfileRepository } from "../repositories/profile.repository";
 import { RegisterRepository } from "../repositories/register.repository";
 import { AppError } from "../utils/AppError";
-import { PostRepository } from "../repositories/post.repository";
+import { PostRepository } from "../repositories/PostRepository";
 
 type profileInfo = Omit<Profile, "id" | "client_id">;
 
@@ -18,6 +19,7 @@ export class ProfileServices {
     if (!user) throw new AppError("User not found", 404);
 
     const profile = await this.profileRepository.findProfile(userId);
+
     if (!profile) {
       const newProfile: profileInfo = {
         link: "",
@@ -25,11 +27,14 @@ export class ProfileServices {
         display_name: "نام نمایشی",
         bio: "هنوز بیویی ننوشته‌ای.",
       };
+
       const userName = user.user_name;
       return { newProfile, userName };
     }
+
     const { id, client_id, ...rest } = profile;
     const userName = user.user_name;
+
     return { rest, userName };
   }
 
@@ -40,7 +45,9 @@ export class ProfileServices {
   ) {
     const user = await this.userRepository.findUserById(userId);
     if (!user) throw new AppError("User not found", 404);
+
     const profile = await this.profileRepository.findProfile(userId);
+
     try {
       if (!profile) {
         const newProfile = await this.profileRepository.creatProfile(
@@ -61,8 +68,10 @@ export class ProfileServices {
           profileinfo,
           profile_picPath,
         );
+
         const { id, client_id, ...rest } = newProfile;
         const userName = user.user_name;
+
         return { rest, userName };
       }
     } catch {
@@ -70,23 +79,17 @@ export class ProfileServices {
     }
   }
 
-
-
-
-
-
-
   async getOtherUserProfile(username: string, viewerId: number) {
-    
     if (!username || typeof username !== "string") {
-      throw new AppError("Invalid username", 400);}
+      throw new AppError("Invalid username", 400);
+    }
 
-    const targetUser = await this.profileRepository.findOtherUserProfile(username);
-
+    const targetUser =
+      await this.profileRepository.findOtherUserProfile(username);
 
     if (!targetUser) {
-      throw new AppError("User not found", 404);}
-
+      throw new AppError("User not found", 404);
+    }
 
     const blockedViewer = await this.profileRepository.findBlockRelation(
       targetUser.id,
@@ -94,12 +97,12 @@ export class ProfileServices {
     );
 
     if (blockedViewer) {
-      throw new AppError("User not found", 404)
+      throw new AppError("User not found", 404);
     }
 
     const blockedUser = await this.profileRepository.findBlockRelation(
       viewerId,
-      targetUser.id  
+      targetUser.id
     );
 
     const follow = await this.profileRepository.findFollowRelation(
@@ -107,7 +110,9 @@ export class ProfileServices {
       targetUser.id
     );
 
-    const canSeePosts = !blockedUser && (!targetUser.is_private || follow?.status === "ACCEPTED")
+    const canSeePosts =
+      !blockedUser &&
+      (!targetUser.is_private || follow?.status === "ACCEPTED");
 
     const closeFriend = await this.profileRepository.findCloseFriendRelation(
       viewerId,
@@ -123,21 +128,19 @@ export class ProfileServices {
     );
 
     return {
-    user: {
-      id: targetUser.id,
-      user_name: targetUser.user_name,
-      is_private: targetUser.is_private,
-      profile: targetUser.profile,
-      followers_count: targetUser._count.followers,
-      following_count: targetUser._count.following,
-    },
-    posts,
+      user: {
+        id: targetUser.id,
+        user_name: targetUser.user_name,
+        isPrivate: targetUser.is_private,
+        followStatus: follow?.status ?? null,
+        postsCount: targetUser._count.posts,
+        followersCount: targetUser._count.followers,
+        followingCount: targetUser._count.following,
+        profile: targetUser.profile,
+      },
+      posts,
     };
   }
-
-
-
-
 }
 
 

@@ -1,3 +1,4 @@
+
 import { Profile } from "../generated/prisma/client";
 import { prisma } from "../lib/prisma";
 
@@ -12,6 +13,7 @@ export class ProfileRepository {
     });
     return userProfile;
   }
+
   async creatProfile(
     client_id: number,
     profileInfo: profileInfo,
@@ -30,6 +32,7 @@ export class ProfileRepository {
     });
     return userProfile;
   }
+
   async updateProfile(
     client_id: number,
     profileInfo: profileInfo,
@@ -50,7 +53,6 @@ export class ProfileRepository {
     });
     return userProfile;
   }
-
 
   async findOtherUserProfile(userName: string) {
     const user = await prisma.client.findUnique({
@@ -74,6 +76,7 @@ export class ProfileRepository {
                 status: "ACCEPTED",
               },
             },
+            posts: true,
           },
         },
       },
@@ -82,14 +85,12 @@ export class ProfileRepository {
     return user;
   }
 
-
-
   async findBlockRelation(blockerId: number, blockedId: number) {
     const block = await prisma.block.findUnique({
       where: {
         blockerId_blockedId: {
           blockerId,
-          blockedId
+          blockedId,
         },
       },
     });
@@ -97,37 +98,32 @@ export class ProfileRepository {
     return block;
   }
 
-
-
   async findFollowRelation(viewerId: number, userId: number) {
     const follow = await prisma.follow.findUnique({
       where: {
         followerId_followingId: {
           followerId: viewerId,
-          followingId: userId
-        }
+          followingId: userId,
+        },
       },
       select: {
-        status: true
-      }
+        status: true,
+      },
     });
 
     return follow;
   }
-
 
   async findCloseFriendRelation(viewerId: number, userId: number) {
     const closeFriend = await prisma.closeFriend.findUnique({
       where: {
         ownerId_friendId: {
           ownerId: userId,
-          friendId: viewerId
-        }
-      }
+          friendId: viewerId,
+        },
+      },
     });
+
     return closeFriend;
   }
-
-
-
 }
