@@ -1,0 +1,8 @@
+$kind: http-request
+url: "{{baseUrl}}/users/{{idB}}/follow"
+method: DELETE
+auth:
+  type: bearer
+  credentials:
+    token: "{{tockenA}}"
+order: 5000

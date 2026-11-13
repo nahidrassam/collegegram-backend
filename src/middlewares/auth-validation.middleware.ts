@@ -3,6 +3,7 @@ import { loginSchema, signupSchema } from "../schemas/auth.schema";
 import jwt from "jsonwebtoken";
 import { profileSchema } from "../schemas/profile.schema";
 import { privacySchema } from "../schemas/privacy.schema";
+import { userIdParamSchema } from "../schemas/follow-manage.schema";
 
 
 export function validateSignupInput(
@@ -87,6 +88,18 @@ export function validatProfileData(
 }
 
 
+export function validateUserIdParam(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) {
+  const result = userIdParamSchema.safeParse(req.params);
+  if (!result.success) {
+    return res.status(400).json({ success: false, message: "Invalid user id" });
+  }
+  res.locals.targetUserId = result.data.userId;
+  next();
+}
 
 export function validatePrivacyInput(
   req: Request,
