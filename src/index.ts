@@ -8,6 +8,7 @@ import { ZodError } from "zod";
 import { prisma } from "./lib/prisma";
 import RegisterRouter from "./routes/register.routes";
 import ProfileRouter from "./routes/profile.routes";
+import FollowRouter from "./routes/follow.routes";
 import folloManageRouter from "./routes/follow-management.routes";
 import app from "./app";
 import { AppError } from "./utils/AppError";
@@ -15,7 +16,6 @@ import PostRouter from "./routes/post.routes";
 import HomeRouter from "./routes/home.routes";
 import path from "node:path";
 import PrivacyRouter from "./routes/privacy.routes";
-
 
 const PORT = Number(process.env.PORT) || 3000;
 
@@ -25,6 +25,7 @@ function createApp(): Express {
   app.use("/api", RegisterRouter);
   app.use("/api", PostRouter);
   app.use("/api", ProfileRouter);
+  app.use("/api", FollowRouter);
   app.use("/api", PrivacyRouter);
   app.use("/uploads", express.static("uploads"));
   app.use("/api", folloManageRouter);
