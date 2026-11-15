@@ -1,0 +1,4 @@
+$kind: http-request
+url: "{{baseUrl}}/follow-requests/{{idB}}"
+method: DELETE
+order: 8000

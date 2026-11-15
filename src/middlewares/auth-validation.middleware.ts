@@ -2,6 +2,10 @@ import type { Request, Response, NextFunction, RequestHandler } from "express";
 import { loginSchema, signupSchema } from "../schemas/auth.schema";
 import jwt from "jsonwebtoken";
 import { profileSchema } from "../schemas/profile.schema";
+import { privacySchema } from "../schemas/privacy.schema";
+import { userIdParamSchema } from "../schemas/follow-manage.schema";
+
+
 export function validateSignupInput(
   req: Request,
   res: Response,
@@ -81,4 +85,36 @@ export function validatProfileData(
       success: false,
       message: validatedProfile.error.issues,
     });
+}
+
+
+export function validateUserIdParam(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) {
+  const result = userIdParamSchema.safeParse(req.params);
+  if (!result.success) {
+    return res.status(400).json({ success: false, message: "Invalid user id" });
+  }
+  res.locals.targetUserId = result.data.userId;
+  next();
+}
+
+export function validatePrivacyInput(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) {
+  const result = privacySchema.safeParse(req.body);
+
+  if (result.success) {
+    req.body = result.data;
+    next();
+  } else {
+    res.status(400).json({
+      success: false,
+      message: "Invalid input",
+    });
+  }
 }

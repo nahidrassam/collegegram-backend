@@ -3,6 +3,7 @@ import { ProfileController } from "../controllers/profile.controller";
 import { ProfileServices } from "../services/profile.service";
 import { ProfileRepository } from "../repositories/profile.repository";
 import { RegisterRepository } from "../repositories/register.repository";
+import { PostRepository } from "../repositories/PostRepository";
 import {
   authMiddleware,
   validatProfileData,
@@ -11,8 +12,15 @@ import { profileUpload } from "../middlewares/upload.middleware";
 
 const userRepository = new RegisterRepository();
 const profileRepository = new ProfileRepository();
-const profileServices = new ProfileServices(profileRepository, userRepository);
+const postRepository = new PostRepository();
+const profileServices = new ProfileServices(
+  profileRepository,
+  userRepository,
+  postRepository
+);
 const profileController = new ProfileController(profileServices);
+
+
 
 const router = Router();
 
@@ -26,4 +34,16 @@ router.put(
   profileController.creatOrUpdateProfile,
 );
 
+
+
+router.get(
+  "/profile/:username",
+  authMiddleware,
+  profileController.getOtherUserProfile,
+); 
+
+
 export default router;
+
+
+
