@@ -13,6 +13,8 @@ import folloManageRouter from "./routes/follow-management.routes";
 import app from "./app";
 import { AppError } from "./utils/AppError";
 import PostRouter from "./routes/post.routes";
+import BlockRouter from "./routes/block.routes";
+import CloseFriendRouter from "./routes/close-friend.routes";
 import HomeRouter from "./routes/home.routes";
 import path from "node:path";
 import PrivacyRouter from "./routes/privacy.routes";
@@ -25,6 +27,8 @@ function createApp(): Express {
   app.use("/api", RegisterRouter);
   app.use("/api", PostRouter);
   app.use("/api", ProfileRouter);
+  app.use("/api/block", BlockRouter);
+  app.use("/api/close-friends", CloseFriendRouter);
   app.use("/api", FollowRouter);
   app.use("/api", PrivacyRouter);
   app.use("/uploads", express.static("uploads"));
