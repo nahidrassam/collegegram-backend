@@ -12,6 +12,7 @@ import app from "./app";
 import { AppError } from "./utils/AppError";
 import PostRouter from "./routes/post.routes";
 import BlockRouter from "./routes/block.routes";
+import CloseFriendRouter from "./routes/close-friend.routes";
 import path from "node:path";
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -23,6 +24,7 @@ function createApp(): Express {
   app.use("/api", PostRouter);
   app.use("/api", ProfileRouter);
   app.use("/api/block", BlockRouter);
+  app.use("/api/close-friends", CloseFriendRouter);
   app.use("/uploads", express.static("uploads"));
   app.get("/test", async (_req, res) => {
     try {

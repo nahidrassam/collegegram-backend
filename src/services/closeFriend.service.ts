@@ -9,7 +9,6 @@ export async function addCloseFriend(
     throw new Error("You cannot add yourself to close friends.");
   }
 
-  // Check whether the target user follows the owner.
   const follow = await closeFriendRepository.findFollow(
     friendId,
     ownerId
@@ -19,7 +18,6 @@ export async function addCloseFriend(
     throw new Error("User must be an accepted follower.");
   }
 
-  // Prevent duplicate relationships.
   const existing = await closeFriendRepository.findCloseFriend(
     ownerId,
     friendId
