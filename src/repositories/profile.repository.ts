@@ -1,4 +1,3 @@
-
 import { Profile } from "../generated/prisma/client";
 import { prisma } from "../lib/prisma";
 
@@ -118,8 +117,8 @@ export class ProfileRepository {
     const closeFriend = await prisma.closeFriend.findUnique({
       where: {
         ownerId_friendId: {
-          ownerId: userId,
-          friendId: viewerId,
+          ownerId: viewerId,
+          friendId: userId,
         },
       },
     });
