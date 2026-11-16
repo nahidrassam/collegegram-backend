@@ -1,3 +1,4 @@
+
 import { RegisterRepository } from "../repositories/register.repository";
 import bcrypt from "bcrypt";
 import { client } from "../generated/prisma/client";
@@ -5,6 +6,7 @@ import { AppError } from "../utils/AppError";
 import { randomInt } from "crypto";
 import type { LoginInput, SignupInput } from "../types/auth.types";
 import jwt from "jsonwebtoken";
+import nodemailer from "nodemailer";
 
 const SALT_ROUNDS = 10;
 
@@ -77,8 +79,23 @@ export class RegisterServices {
 
   //OTP SENDING
   private async sendEmail(email: string, otpCode: string) {
-    console.log("is done");
-    console.log("otp ", otpCode);
+    const transporter = nodemailer.createTransport({
+      host: process.env.SMTP_HOST,
+      port: Number(process.env.SMTP_PORT),
+      secure: false,
+    });
+
+    await transporter.sendMail({
+      from: "noreply@collegegram.local",
+      to: email,
+      subject: "Your Collegegram OTP Code",
+      text: `Your verification code is: ${otpCode}`,
+      html: `
+        <h2>Collegegram Verification</h2>
+        <p>Your verification code is:</p>
+        <h1>${otpCode}</h1>
+      `,
+    });
   }
 
   async sendOtp(email: string) {

@@ -46,7 +46,6 @@ export class RegisterController {
     res.status(200).json({
       message: "Otp sent successfully",
     });
-    next();
   };
 
   verifyOtp = async (req: Request, res: Response, next: NextFunction) => {
@@ -60,7 +59,6 @@ export class RegisterController {
       message: "Otp verified successfully",
       token: token,
     });
-    next();
   };
 
   sendResetOtp = async (req: Request, res: Response, next: NextFunction) => {
@@ -70,21 +68,16 @@ export class RegisterController {
     res.status(200).json({
       message: "Password reset code sent successfully",
     });
-    next();
   };
 
   //RESET PASS
   checkEmail = async (req: Request, res: Response, next: NextFunction) => {
     const { email } = z.object({ email: emailSchema }).parse(req.body);
     res.json(await this.userService.sendSuccess(email));
-
-    next();
   };
 
   updatePassword = async (req: Request, res: Response, next: NextFunction) => {
     const { otp_code, password, email } = userSchema.parse(req.body);
     res.json(await this.userService.updatePassword(email, password, otp_code));
-
-    next();
   };
 }
