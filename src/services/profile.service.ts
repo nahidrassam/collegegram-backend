@@ -139,6 +139,7 @@ export class ProfileServices {
         postsCount: targetUser._count.posts,
         followersCount: targetUser._count.followers,
         followingCount: targetUser._count.following,
+        closeFriendStatus: closeFriend ? true : false,
         profile: targetUser.profile,
       },
       posts,
