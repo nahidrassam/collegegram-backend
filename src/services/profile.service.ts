@@ -1,4 +1,3 @@
-
 import { Profile } from "../generated/prisma/client";
 import { ProfileRepository } from "../repositories/profile.repository";
 import { RegisterRepository } from "../repositories/register.repository";
@@ -20,6 +19,13 @@ export class ProfileServices {
 
     const profile = await this.profileRepository.findProfile(userId);
 
+    const userInfo = {
+      userName: user.user_name,
+      postCount: user._count.posts,
+      followerCount: user._count.followers,
+      followingCount: user._count.following,
+    };
+
     if (!profile) {
       const newProfile: profileInfo = {
         link: "",
@@ -28,14 +34,12 @@ export class ProfileServices {
         bio: "هنوز بیویی ننوشته‌ای.",
       };
 
-      const userName = user.user_name;
-      return { newProfile, userName };
+      return { newProfile, ...userInfo };
     }
 
     const { id, client_id, ...rest } = profile;
-    const userName = user.user_name;
 
-    return { rest, userName };
+    return { rest, ...userInfo };
   }
 
   async createOrUpdateProfile(
@@ -93,7 +97,7 @@ export class ProfileServices {
 
     const blockedViewer = await this.profileRepository.findBlockRelation(
       targetUser.id,
-      viewerId
+      viewerId,
     );
 
     if (blockedViewer) {
@@ -102,21 +106,20 @@ export class ProfileServices {
 
     const blockedUser = await this.profileRepository.findBlockRelation(
       viewerId,
-      targetUser.id
+      targetUser.id,
     );
 
     const follow = await this.profileRepository.findFollowRelation(
       viewerId,
-      targetUser.id
+      targetUser.id,
     );
 
     const canSeePosts =
-      !blockedUser &&
-      (!targetUser.is_private || follow?.status === "ACCEPTED");
+      !blockedUser && (!targetUser.is_private || follow?.status === "ACCEPTED");
 
     const closeFriend = await this.profileRepository.findCloseFriendRelation(
       viewerId,
-      targetUser.id
+      targetUser.id,
     );
 
     const canSeeCloseFriends = !!closeFriend && canSeePosts;
@@ -124,7 +127,7 @@ export class ProfileServices {
     const posts = await this.postRepository.findVisiblePosts(
       targetUser.id,
       canSeePosts,
-      canSeeCloseFriends
+      canSeeCloseFriends,
     );
 
     return {
@@ -142,6 +145,3 @@ export class ProfileServices {
     };
   }
 }
-
-
-

@@ -40,7 +40,27 @@ export class RegisterRepository {
   }
 
   async findUserById(id: number) {
-    return prisma.client.findUnique({ where: { id: id } });
+    return prisma.client.findUnique({ where: { id: id }, select: {
+        id: true,
+        user_name: true,
+        is_private: true,
+        profile: true,
+        _count: {
+          select: {
+            followers: {
+              where: {
+                status: "ACCEPTED",
+              },
+            },
+            following: {
+              where: {
+                status: "ACCEPTED",
+              },
+            },
+            posts: true,
+          },
+        },
+      }, });
   }
   //OTP SENDING
   async saveOtp(email: string, newCode: string) {
