@@ -24,6 +24,7 @@ export class ProfileServices {
       postCount: user._count.posts,
       followerCount: user._count.followers,
       followingCount: user._count.following,
+      isPrivate: user.is_private
     };
 
     if (!profile) {
