@@ -1,0 +1,45 @@
+model Like {
+  user_id    Int
+  post_id    Int
+  created_at DateTime @default(now())
+
+  user client @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  post Post   @relation(fields: [post_id], references: [id], onDelete: Cascade)
+
+  @@id([user_id, post_id])
+  @@index([post_id, created_at])
+}
+
+model Comment {
+  id         Int      @id @default(autoincrement())
+  user_id    Int
+  post_id    Int
+  parent_id  Int?
+  content    String   @db.VarChar(2000)
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  user client @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  post Post   @relation(fields: [post_id], references: [id], onDelete: Cascade)
+
+  parent  Comment?  @relation("CommentReplies", fields: [parent_id], references: [id], onDelete: Cascade)
+  replies Comment[] @relation("CommentReplies")
+
+  notifications Notification[]
+
+  @@index([post_id, created_at])
+  @@index([parent_id])
+  @@index([user_id])
+}
+
+model SavedPost {
+  user_id    Int
+  post_id    Int
+  created_at DateTime @default(now())
+
+  user client @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  post Post   @relation(fields: [post_id], references: [id], onDelete: Cascade)
+
+  @@id([user_id, post_id])
+  @@index([post_id])
+}
