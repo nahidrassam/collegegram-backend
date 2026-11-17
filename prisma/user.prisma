@@ -1,0 +1,77 @@
+model client {
+  id         Int      @id @default(autoincrement())
+  email      String   @unique(map: "IDX_6436cc6b79593760b9ef921ef1") @db.VarChar(50)
+  user_name  String   @unique(map: "IDX_1b6445a965a2a2b68c87479b46") @db.VarChar(50)
+  password   String   @db.VarChar(255)
+  is_verify  Boolean  @default(false) @db.TinyInt
+  otp_code   String?  @db.VarChar(6)
+  is_private Boolean  @default(false)
+  created_at DateTime @default(now())
+
+  profile Profile?
+  posts   Post[]
+
+  followers Follow[] @relation("FollowedUser")
+  following Follow[] @relation("FollowerUser")
+
+  blocking  Block[] @relation("Blocker")
+  blockedBy Block[] @relation("Blocked")
+
+  likes      Like[]
+  comments   Comment[]
+  savedPosts SavedPost[]
+
+  stories    Story[]
+  storyViews StoryView[]
+
+  notificationsReceived Notification[] @relation("NotificationRecipient")
+  notificationsSent     Notification[] @relation("NotificationActor")
+}
+
+model Profile {
+  id           Int     @id @default(autoincrement())
+  client_id    Int     @unique
+  profile_pic  String? @db.VarChar(600)
+  display_name String? @db.VarChar(50)
+  bio          String? @db.VarChar(160)
+  link         String? @db.VarChar(600)
+
+  client client @relation(fields: [client_id], references: [id], onDelete: Cascade)
+}
+
+model Follow {
+  follower    client       @relation("FollowerUser", fields: [followerId], references: [id], onDelete: Cascade)
+  followerId  Int
+  following   client       @relation("FollowedUser", fields: [followingId], references: [id], onDelete: Cascade)
+  followingId Int
+  status      FollowStatus @default(ACCEPTED)
+  created_at  DateTime     @default(now())
+
+  closeFriend CloseFriend?
+
+  @@id([followerId, followingId])
+  @@index([followingId, status])
+}
+
+model CloseFriend {
+  ownerId    Int
+  friendId   Int
+  created_at DateTime @default(now())
+
+  follow Follow @relation(fields: [friendId, ownerId], references: [followerId, followingId], onDelete: Cascade)
+
+  @@id([ownerId, friendId])
+  @@unique([friendId, ownerId])
+  @@index([friendId])
+}
+
+model Block {
+  blocker   client   @relation("Blocker", fields: [blockerId], references: [id], onDelete: Cascade)
+  blockerId Int
+  blocked   client   @relation("Blocked", fields: [blockedId], references: [id], onDelete: Cascade)
+  blockedId Int
+  createdAt DateTime @default(now())
+
+  @@id([blockerId, blockedId])
+  @@index([blockedId])
+}

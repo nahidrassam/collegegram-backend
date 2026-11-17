@@ -1,0 +1,19 @@
+enum FollowStatus {
+  PENDING
+  ACCEPTED
+}
+
+enum StoryType {
+  IMAGE
+  VIDEO
+  TEXT
+}
+
+enum NotificationType {
+  LIKE
+  COMMENT
+  FOLLOW
+  FOLLOW_REQUEST
+  FOLLOW_ACCEPTED
+  MENTION
+}
