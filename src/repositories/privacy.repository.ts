@@ -12,8 +12,6 @@ export class PrivacyRepository {
         },
       });
 
-      // وقتی حساب عمومی می‌شود، همه‌ی درخواست‌های فالوی در انتظار پذیرفته می‌شوند؛
-      // به جز درخواست کسانی که بین آن‌ها و صاحب صفحه بلاک (از هر طرف) وجود دارد.
       let acceptedCount = 0;
       if (!is_private) {
         const { count } = await tx.follow.updateMany({
