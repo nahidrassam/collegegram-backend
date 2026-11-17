@@ -117,8 +117,8 @@ export class ProfileRepository {
     const closeFriend = await prisma.closeFriend.findUnique({
       where: {
         ownerId_friendId: {
-          ownerId: viewerId,
-          friendId: userId,
+          ownerId: userId,
+          friendId: viewerId,
         },
       },
     });
