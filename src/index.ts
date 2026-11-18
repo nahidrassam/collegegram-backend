@@ -19,7 +19,9 @@ import CloseFriendRouter from "./routes/close-friend.routes";
 import HomeRouter from "./routes/home.routes";
 import path from "node:path";
 import PrivacyRouter from "./routes/privacy.routes";
+import NotificationsRouter from "./routes/notifications.routes";
 import LikeRouter from "./routes/like.routes";
+
 
 const PORT = Number(process.env.PORT) || 3000;
 
@@ -38,6 +40,8 @@ function createApp(): Express {
   app.use("/api", HomeRouter);
   app.use("/api", folloManageRouter);
   app.use("/api", HomeRouter);
+  app.use("/api/notifications", NotificationsRouter);
+
   app.get("/test", async (_req, res) => {
     try {
       await prisma.$queryRaw`SELECT 1`;

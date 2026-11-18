@@ -6,13 +6,16 @@ import {
   unblockUserController,
 } from "../controllers/block.controller";
 
-import { authMiddleware } from "../middlewares/auth-validation.middleware";
+import {
+  authMiddleware,
+  validateUserIdParam,
+} from "../middlewares/auth-validation.middleware";
 
 const router = Router();
 
 router.use(authMiddleware);
 
-router.post("/:userId", blockUserController);
-router.delete("/:userId", unblockUserController);
+router.post("/:userId", validateUserIdParam, blockUserController);
+router.delete("/:userId", validateUserIdParam, unblockUserController);
 
 export default router;

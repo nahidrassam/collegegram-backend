@@ -12,7 +12,7 @@ export async function blockUserController(
 ) {
   try {
     const blockerId = req.user!.userId;
-    const blockedId = Number(req.params.userId);
+    const blockedId: number = res.locals.targetUserId;
 
     await blockUser(blockerId, blockedId);
 
@@ -31,7 +31,7 @@ export async function unblockUserController(
 ) {
   try {
     const blockerId = req.user!.userId;
-    const blockedId = Number(req.params.userId);
+    const blockedId: number = res.locals.targetUserId;
 
     await unblockUser(blockerId, blockedId);
 
