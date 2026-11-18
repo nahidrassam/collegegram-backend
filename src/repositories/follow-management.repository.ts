@@ -50,28 +50,24 @@ export class FollowManagementRepository {
     followerId: number,
     followingId: number,
     status: FollowStatus,
+    db: Prisma.TransactionClient,
   ) {
-    try {
-      return await prisma.follow.upsert({
-        where: { followerId_followingId: { followerId, followingId } },
-        update: {},
-        create: { followerId, followingId, status },
-      });
-    } catch (error) {
-      if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === "P2002"
-      ) {
-        return await prisma.follow.findUniqueOrThrow({
-          where: { followerId_followingId: { followerId, followingId } },
-        });
-      }
-      throw error;
-    }
+    const { count } = await db.follow.createMany({
+      data: [{ followerId, followingId, status }],
+      skipDuplicates: true,
+    });
+    const follow = await db.follow.findUniqueOrThrow({
+      where: { followerId_followingId: { followerId, followingId } },
+    });
+    return { follow, created: count > 0 };
   }
 
-  async isBlocked(followerId: number, targetId: number): Promise<boolean> {
-    const count = await prisma.block.count({
+  async isBlocked(
+    followerId: number,
+    targetId: number,
+    db: Prisma.TransactionClient = prisma,
+  ): Promise<boolean> {
+    const count = await db.block.count({
       where: {
         OR: [
           { blockerId: followerId, blockedId: targetId },
@@ -82,8 +78,12 @@ export class FollowManagementRepository {
     return count > 0;
   }
 
-  async acceptFollow(followerId: number, ownerId: number): Promise<number> {
-    const { count } = await prisma.follow.updateMany({
+  async acceptFollow(
+    followerId: number,
+    ownerId: number,
+    db: Prisma.TransactionClient,
+  ): Promise<number> {
+    const { count } = await db.follow.updateMany({
       where: { followerId, followingId: ownerId, status: "PENDING" },
       data: { status: "ACCEPTED" },
     });
@@ -93,9 +93,10 @@ export class FollowManagementRepository {
   async deleteFollow(
     followerId: number,
     followingId: number,
+    db: Prisma.TransactionClient,
     status?: FollowStatus,
   ): Promise<number> {
-    const { count } = await prisma.follow.deleteMany({
+    const { count } = await db.follow.deleteMany({
       where: { followerId, followingId, status },
     });
     return count;
