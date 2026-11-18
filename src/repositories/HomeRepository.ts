@@ -83,6 +83,16 @@ export class HomeRepository {
       orderBy: [{ created_at: "desc" }, { id: "desc" }],
       take: limit + 1,
       include: {
+        _count: {
+          select: {
+            likes: true,
+          },
+        },
+        likes: {
+          where: { user_id: userId },
+          select: { user_id: true },
+          take: 1,
+        },
         user: {
           select: {
             id: true,
@@ -118,7 +128,11 @@ export class HomeRepository {
       },
     });
     const hasMore = posts.length > limit;
-    const feedPosts = posts.slice(0, limit);
+    const feedPosts = posts.slice(0, limit).map(({ _count, likes, ...post }) => ({
+      ...post,
+      likeCount: _count.likes,
+      isLiked: likes.length > 0,
+    }));
 
     return {
       posts: feedPosts,
