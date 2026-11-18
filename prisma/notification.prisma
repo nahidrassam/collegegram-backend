@@ -1,0 +1,21 @@
+model Notification {
+  id           Int              @id @default(autoincrement())
+  recipient_id Int
+  actor_id     Int?
+  type         NotificationType
+  post_id      Int?
+  comment_id   Int?
+  story_id     Int?
+  is_read      Boolean          @default(false) @db.TinyInt
+  created_at   DateTime         @default(now())
+
+  recipient client  @relation("NotificationRecipient", fields: [recipient_id], references: [id], onDelete: Cascade)
+  actor     client? @relation("NotificationActor", fields: [actor_id], references: [id], onDelete: SetNull)
+
+  post    Post?    @relation(fields: [post_id], references: [id], onDelete: Cascade)
+  comment Comment? @relation(fields: [comment_id], references: [id], onDelete: Cascade)
+  story   Story?   @relation(fields: [story_id], references: [id], onDelete: Cascade)
+
+  @@index([recipient_id, is_read, created_at])
+  @@index([actor_id])
+}

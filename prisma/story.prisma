@@ -1,0 +1,29 @@
+model Story {
+  id               Int       @id @default(autoincrement())
+  user_id          Int
+  type             StoryType
+  media_url        String?   @db.VarChar(600)
+  text             String?   @db.VarChar(2000)
+  is_close_friends Boolean   @default(false)
+  created_at       DateTime  @default(now())
+  expires_at       DateTime
+
+  user          client         @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  views         StoryView[]
+  notifications Notification[]
+
+  @@index([user_id, created_at])
+  @@index([expires_at])
+}
+
+model StoryView {
+  user_id   Int
+  story_id  Int
+  viewed_at DateTime @default(now())
+
+  user  client @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  story Story  @relation(fields: [story_id], references: [id], onDelete: Cascade)
+
+  @@id([user_id, story_id])
+  @@index([story_id])
+}

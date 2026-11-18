@@ -24,6 +24,7 @@ export class ProfileServices {
       postCount: user._count.posts,
       followerCount: user._count.followers,
       followingCount: user._count.following,
+      isPrivate: user.is_private
     };
 
     if (!profile) {
@@ -139,6 +140,7 @@ export class ProfileServices {
         postsCount: targetUser._count.posts,
         followersCount: targetUser._count.followers,
         followingCount: targetUser._count.following,
+        closeFriendStatus: closeFriend ? true : false,
         profile: targetUser.profile,
       },
       posts,
