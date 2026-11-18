@@ -5,7 +5,7 @@ import type { UpdatePostInput } from "../types/post.types";
 export class PostRepository {
   // get post for auth user
   async findPostsByUserId(skip: number, take: number, userId: number) {
-    return prisma.post.findMany({
+    const posts = await prisma.post.findMany({
       where: { user_id: userId },
       skip,
       take,
@@ -13,6 +13,16 @@ export class PostRepository {
         created_at: "desc",
       },
       include: {
+        _count: {
+          select: {
+            likes: true,
+          },
+        },
+        likes: {
+          where: { user_id: userId },
+          select: { user_id: true },
+          take: 1,
+        },
         media: {
           orderBy: {
             position: "asc",
@@ -25,6 +35,12 @@ export class PostRepository {
         },
       },
     });
+
+    return posts.map(({ _count, likes, ...post }) => ({
+      ...post,
+      likeCount: _count.likes,
+      isLiked: likes.length > 0,
+    }));
   }
 
   //create posts
@@ -164,9 +180,19 @@ export class PostRepository {
 
   //find post by id
   async findPostById(postId: number, userId: number) {
-    return prisma.post.findFirst({
+    const post = await prisma.post.findFirst({
       where: { id: postId, user_id: userId },
       include: {
+        _count: {
+          select: {
+            likes: true,
+          },
+        },
+        likes: {
+          where: { user_id: userId },
+          select: { user_id: true },
+          take: 1,
+        },
         media: {
           orderBy: {
             position: "asc",
@@ -179,6 +205,17 @@ export class PostRepository {
         },
       },
     });
+
+    if (!post) {
+      return null;
+    }
+
+    const { _count, likes, ...postData } = post;
+    return {
+      ...postData,
+      likeCount: _count.likes,
+      isLiked: likes.length > 0,
+    };
   }
 
 
@@ -206,6 +243,11 @@ async findVisiblePosts(
       created_at: "desc",
     },
     include: {
+      _count: {
+        select: {
+          likes: true,
+        },
+      },
       media: {
         orderBy: {
           position: "asc",
@@ -219,7 +261,10 @@ async findVisiblePosts(
     },
   });
 
-  return posts;
+  return posts.map(({ _count, ...post }) => ({
+    ...post,
+    likeCount: _count.likes,
+  }));
 }
 
 }
