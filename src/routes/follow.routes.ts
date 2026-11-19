@@ -15,22 +15,22 @@ const folowServices = new FollowServices(
 const folowController = new FollowController(folowServices);
 
 router.get(
-  "/api/users/:userId/followers",
+  "/users/:userId/followers",
   authMiddleware,
   folowController.getFollowers,
 );
 router.get(
-  "/api/users/:userId/followings",
+  "/users/:userId/followings",
   authMiddleware,
   folowController.getFollowings,
 );
 router.get(
-  "/api/users/:userId/followersCount",
+  "/users/:userId/followersCount",
   authMiddleware,
   folowController.followersCount,
 );
 router.get(
-  "/api/users/:userId/followingsCount",
+  "/users/:userId/followingsCount",
   authMiddleware,
   folowController.followingsCount,
 );
