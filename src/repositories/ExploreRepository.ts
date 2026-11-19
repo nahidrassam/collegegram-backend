@@ -1,17 +1,21 @@
 
 import { prisma } from "../lib/prisma";
 import type {
-  FeedCursor,
-  HomeFeedPost,
-  HomeFeedRepositoryResult,
-} from "../types/homefeed.types";
+  ExploreCursor,
+  ExploreFilter,
+  ExploreHashtag,
+  ExplorePerson,
+  ExploreRepositoryResult,
+} from "../types/explore.types";
+import type { HomeFeedPost } from "../types/homefeed.types";
 
 export class ExploreRepository {
   async getExplorePosts(
     limit: number,
     userId: number,
-    cursor: FeedCursor | undefined,
-  ): Promise<HomeFeedRepositoryResult<HomeFeedPost>> {
+    cursor: ExploreCursor | undefined,
+    search: string | undefined,
+  ): Promise<ExploreRepositoryResult<HomeFeedPost>> {
     const posts = await prisma.post.findMany({
       where: {
         user_id: {
@@ -65,7 +69,31 @@ export class ExploreRepository {
               },
             ],
           },
-          ...(cursor
+          ...(search
+            ? [
+                {
+                  OR: [
+                    {
+                      caption: {
+                        contains: search,
+                      },
+                    },
+                    {
+                      hashtags: {
+                        some: {
+                          hashtag: {
+                            name: {
+                              contains: search,
+                            },
+                          },
+                        },
+                      },
+                    },
+                  ],
+                },
+              ]
+            : []),
+          ...(cursor?.type === "posts"
             ? [
                 {
                   OR: [
@@ -131,12 +159,174 @@ export class ExploreRepository {
       },
     });
 
-    const hasMore = posts.length > limit;
-    const explorePosts = posts.slice(0, limit);
+    return {
+      items: posts.slice(0, limit),
+      hasMore: posts.length > limit,
+    };
+  }
+
+  async getExplorePeople(
+    limit: number,
+    userId: number,
+    cursor: ExploreCursor | undefined,
+    search: string | undefined,
+  ): Promise<ExploreRepositoryResult<ExplorePerson>> {
+    const people = await prisma.client.findMany({
+      where: {
+        id: {
+          not: userId,
+          ...(cursor?.type === "people"
+            ? {
+                lt: cursor.id,
+              }
+            : {}),
+        },
+        blocking: {
+          none: {
+            blockedId: userId,
+          },
+        },
+        blockedBy: {
+          none: {
+            blockerId: userId,
+          },
+        },
+        ...(search
+          ? {
+              OR: [
+                {
+                  user_name: {
+                    contains: search,
+                  },
+                },
+                {
+                  profile: {
+                    is: {
+                      display_name: {
+                        contains: search,
+                      },
+                    },
+                  },
+                },
+              ],
+            }
+          : {}),
+      },
+      orderBy: {
+        id: "desc",
+      },
+      take: limit + 1,
+      select: {
+        id: true,
+        user_name: true,
+        profile: {
+          select: {
+            profile_pic: true,
+            display_name: true,
+          },
+        },
+      },
+    });
 
     return {
-      posts: explorePosts,
-      hasMore,
+      items: people.slice(0, limit),
+      hasMore: people.length > limit,
+    };
+  }
+
+  async getExploreHashtags(
+    limit: number,
+    userId: number,
+    cursor: ExploreCursor | undefined,
+    search: string | undefined,
+  ): Promise<ExploreRepositoryResult<ExploreHashtag>> {
+    const hashtags = await prisma.hashtag.findMany({
+      where: {
+        id:
+          cursor?.type === "hashtags"
+            ? {
+                lt: cursor.id,
+              }
+            : undefined,
+        ...(search
+          ? {
+              name: {
+                contains: search,
+              },
+            }
+          : {}),
+        posts: {
+          some: {
+            post: {
+              user_id: {
+                not: userId,
+              },
+              user: {
+                OR: [
+                  {
+                    is_private: false,
+                  },
+                  {
+                    is_private: true,
+                    followers: {
+                      some: {
+                        followerId: userId,
+                        status: "ACCEPTED",
+                      },
+                    },
+                  },
+                ],
+                blocking: {
+                  none: {
+                    blockedId: userId,
+                  },
+                },
+                blockedBy: {
+                  none: {
+                    blockerId: userId,
+                  },
+                },
+              },
+              AND: [
+                {
+                  OR: [
+                    {
+                      is_close_friends: false,
+                    },
+                    {
+                      is_close_friends: true,
+                      user: {
+                        followers: {
+                          some: {
+                            followerId: userId,
+                            status: "ACCEPTED",
+                            closeFriend: {
+                              isNot: null,
+                            },
+                          },
+                        },
+                      },
+                    },
+                  ],
+                },
+              ],
+            },
+          },
+        },
+      },
+      orderBy: {
+        id: "desc",
+      },
+      take: limit + 1,
+      select: {
+        id: true,
+        name: true,
+      },
+    });
+
+    return {
+      items: hashtags.slice(0, limit),
+      hasMore: hashtags.length > limit,
     };
   }
 }

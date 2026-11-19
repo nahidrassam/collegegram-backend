@@ -9,12 +9,14 @@ export class ExploreController {
     try {
       const userId = req.user!.userId;
 
-      const { limit, cursor } = res.locals.exploreQuery;
+      const { limit, cursor, search, filter } = res.locals.exploreQuery;
 
-      const result = await this.exploreService.getExplorePosts(
+      const result = await this.exploreService.getExplore(
         limit,
         userId,
         cursor,
+        search,
+        filter,
       );
 
       return res.status(200).json({

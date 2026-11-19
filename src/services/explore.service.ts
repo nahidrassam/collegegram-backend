@@ -2,95 +2,161 @@
 import { ExploreRepository } from "../repositories/ExploreRepository";
 import { AppError } from "../utils/AppError";
 import type {
-  FeedCursor,
-  HomeFeedPost,
-  HomeFeedServiceResult,
-} from "../types/homefeed.types";
+  ExploreCursor,
+  ExploreFilter,
+  ExploreResult,
+} from "../types/explore.types";
 
 export class ExploreService {
   constructor(private readonly exploreRepo: ExploreRepository) {}
 
-  async getExplorePosts(
+  async getExplore(
     limit: number,
     userId: number,
-    cursor: string | undefined,
-  ): Promise<HomeFeedServiceResult<HomeFeedPost>> {
-    let decodedCursor: FeedCursor | undefined;
+    cursorValue: string | undefined,
+    search: string | undefined,
+    filter: ExploreFilter,
+  ): Promise<ExploreResult> {
+    const cursor = cursorValue
+      ? this.decodeCursor(cursorValue, filter)
+      : undefined;
 
-    if (cursor !== undefined) {
-      decodedCursor = this.decodeCursor(cursor);
+    if (filter === "all") {
+      const result = await this.exploreRepo.getExplorePosts(
+        limit,
+        userId,
+        cursor,
+        search,
+      );
+
+      const lastPost = result.items[result.items.length - 1];
+
+      return {
+        posts: result.items,
+        pagination: {
+          hasMore: result.hasMore,
+          nextCursor:
+            result.hasMore && lastPost
+              ? this.encodeCursor({
+                  type: "posts",
+                  id: lastPost.id,
+                  createdAt: lastPost.created_at,
+                })
+              : null,
+        },
+      };
     }
 
-    const result = await this.exploreRepo.getExplorePosts(
+    if (filter === "people") {
+      const result = await this.exploreRepo.getExplorePeople(
+        limit,
+        userId,
+        cursor,
+        search,
+      );
+
+      const lastPerson = result.items[result.items.length - 1];
+
+      return {
+        people: result.items,
+        pagination: {
+          hasMore: result.hasMore,
+          nextCursor:
+            result.hasMore && lastPerson
+              ? this.encodeCursor({
+                  type: "people",
+                  id: lastPerson.id,
+                })
+              : null,
+        },
+      };
+    }
+
+    const result = await this.exploreRepo.getExploreHashtags(
       limit,
       userId,
-      decodedCursor,
+      cursor,
+      search,
     );
 
-    let nextCursor: string | null = null;
-
-    if (result.hasMore) {
-      const lastPost = result.posts[result.posts.length - 1];
-
-      if (!lastPost) {
-        throw new AppError("Invalid explore result", 500);
-      }
-
-      const exploreCursor: FeedCursor = {
-        id: lastPost.id,
-        createdAt: lastPost.created_at,
-      };
-
-      nextCursor = this.encodeCursor(exploreCursor);
-    }
+    const lastHashtag = result.items[result.items.length - 1];
 
     return {
-      posts: result.posts,
+      hashtags: result.items,
       pagination: {
-        nextCursor,
         hasMore: result.hasMore,
+        nextCursor:
+          result.hasMore && lastHashtag
+            ? this.encodeCursor({
+                type: "hashtags",
+                id: lastHashtag.id,
+              })
+            : null,
       },
     };
   }
 
-  private encodeCursor(cursor: FeedCursor): string {
-    const json = JSON.stringify(cursor);
-    return Buffer.from(json).toString("base64url");
+  private encodeCursor(cursor: ExploreCursor): string {
+    return Buffer.from(
+      JSON.stringify(cursor),
+    ).toString("base64url");
   }
 
-  private decodeCursor(cursor: string): FeedCursor {
+  private decodeCursor(
+    cursor: string,
+    filter: ExploreFilter,
+  ): ExploreCursor {
     try {
       const decoded = Buffer.from(cursor, "base64url").toString("utf-8");
       const parsed: unknown = JSON.parse(decoded);
 
       if (typeof parsed !== "object" || parsed === null) {
-        throw new Error("Invalid cursor structure");
+        throw new Error("Invalid cursor");
       }
 
-      const cursorData = parsed as Record<string, unknown>;
+      const data = parsed as Record<string, unknown>;
+
+      const expectedType =
+        filter === "all" ? "posts" : filter;
+
+      if (data.type !== expectedType) {
+        throw new Error("Cursor type mismatch");
+      }
 
       if (
-        typeof cursorData.id !== "number" ||
-        !Number.isSafeInteger(cursorData.id) ||
-        cursorData.id <= 0
+        typeof data.id !== "number" ||
+        !Number.isSafeInteger(data.id) ||
+        data.id <= 0
       ) {
         throw new Error("Invalid cursor id");
       }
 
-      if (typeof cursorData.createdAt !== "string") {
-        throw new Error("Invalid cursor date");
+      if (data.type === "posts") {
+        if (typeof data.createdAt !== "string") {
+          throw new Error("Invalid cursor date");
+        }
+
+        const createdAt = new Date(data.createdAt);
+
+        if (Number.isNaN(createdAt.getTime())) {
+          throw new Error("Invalid cursor date");
+        }
+
+        return {
+          type: "posts",
+          id: data.id,
+          createdAt,
+        };
       }
 
-      const createdAt = new Date(cursorData.createdAt);
-
-      if (Number.isNaN(createdAt.getTime())) {
-        throw new Error("Invalid cursor date");
+      if (data.type === "people" || data.type === "hashtags") {
+        return {
+          type: data.type,
+          id: data.id,
+        };
       }
 
-      return {
-        createdAt,
-        id: cursorData.id,
-      };
+      throw new Error("Invalid cursor type");
     } catch {
       throw new AppError("Invalid cursor value", 400);
     }
