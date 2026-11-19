@@ -1,4 +1,3 @@
-
 import { prisma } from "../lib/prisma";
 
 export class FollowRepository {
@@ -30,38 +29,33 @@ export class FollowRepository {
   }
 
   async findFollowers(requesterId: number, targetUserId: number) {
-    const followersWhichFollowByRequestedUser =
-      await prisma.follow.findMany({
-        where: {
-          followingId: targetUserId,
-          status: "ACCEPTED",
-          follower: {
-            followers: {
-              some: { followerId: requesterId },
-            },
-          },
-        },
-        orderBy: {
-          created_at: "desc",
-        },
-        include: {
-          follower: {
-            select: {
-              user_name: true,
-              profile: {
-                select: {
-                  display_name: true,
-                  profile_pic: true,
-                  bio: true,
-                },
+    const followersWhichFollowByRequestedUser = await prisma.follow.findMany({
+      where: {
+        followingId: targetUserId,
+        status: "ACCEPTED",
+        follower: { followers: { some: { followerId: requesterId } } },
+      },
+      orderBy: {
+        created_at: "desc",
+      },
+      include: {
+        follower: {
+          select: {
+            id: true,
+            user_name: true,
+            profile: {
+              select: {
+                display_name: true,
+                profile_pic: true,
+                bio: true,
               },
             },
           },
         },
-      });
-
-    const followersWhichNotFollowByRequestedUser =
-      await prisma.follow.findMany({
+      },
+    });
+    const followersWhichNotFollowByRequestedUser = await prisma.follow.findMany(
+      {
         where: {
           followingId: targetUserId,
           status: "ACCEPTED",
@@ -77,6 +71,7 @@ export class FollowRepository {
         include: {
           follower: {
             select: {
+              id: true,
               user_name: true,
               profile: {
                 select: {
@@ -88,8 +83,8 @@ export class FollowRepository {
             },
           },
         },
-      });
-
+      },
+    );
     return {
       followersWhichFollowByRequestedUser,
       followersWhichNotFollowByRequestedUser,
@@ -97,36 +92,31 @@ export class FollowRepository {
   }
 
   async findFollowings(requesterId: number, targetUserId: number) {
-    const followingsWhichFollowByRequestedUser =
-      await prisma.follow.findMany({
-        where: {
-          followerId: targetUserId,
-          status: "ACCEPTED",
-          following: {
-            followers: {
-              some: { followerId: requesterId },
-            },
-          },
-        },
-        orderBy: {
-          created_at: "desc",
-        },
-        include: {
-          following: {
-            select: {
-              user_name: true,
-              profile: {
-                select: {
-                  display_name: true,
-                  profile_pic: true,
-                  bio: true,
-                },
+    const followingsWhichFollowByRequestedUser = await prisma.follow.findMany({
+      where: {
+        followerId: targetUserId,
+        status: "ACCEPTED",
+        following: { followers: { some: { followerId: requesterId } } },
+      },
+      orderBy: {
+        created_at: "desc",
+      },
+      include: {
+        following: {
+          select: {
+            id: true,
+            user_name: true,
+            profile: {
+              select: {
+                display_name: true,
+                profile_pic: true,
+                bio: true,
               },
             },
           },
         },
-      });
-
+      },
+    });
     const followingsWhichNotFollowByRequestedUser =
       await prisma.follow.findMany({
         where: {
@@ -144,6 +134,7 @@ export class FollowRepository {
         include: {
           following: {
             select: {
+              id: true,
               user_name: true,
               profile: {
                 select: {
