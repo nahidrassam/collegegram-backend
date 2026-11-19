@@ -20,6 +20,7 @@ export class ProfileServices {
     const profile = await this.profileRepository.findProfile(userId);
 
     const userInfo = {
+      id: user.id,
       userName: user.user_name,
       postCount: user._count.posts,
       followerCount: user._count.followers,
@@ -123,6 +124,10 @@ export class ProfileServices {
       targetUser.id,
     );
 
+    const isMyCloseFriend = await this.profileRepository.IsMycloseFriend(
+      viewerId,
+      targetUser.id,
+    );
     const canSeeCloseFriends = !!closeFriend && canSeePosts;
 
     const posts = await this.postRepository.findVisiblePosts(
@@ -140,7 +145,7 @@ export class ProfileServices {
         postsCount: targetUser._count.posts,
         followersCount: targetUser._count.followers,
         followingCount: targetUser._count.following,
-        closeFriendStatus: closeFriend ? true : false,
+        closeFriendStatus: isMyCloseFriend ? true : false,
         profile: targetUser.profile,
       },
       posts,
