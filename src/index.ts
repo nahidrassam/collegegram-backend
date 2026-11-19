@@ -18,6 +18,7 @@ import CloseFriendRouter from "./routes/close-friend.routes";
 import HomeRouter from "./routes/home.routes";
 import path from "node:path";
 import PrivacyRouter from "./routes/privacy.routes";
+import ExploreRouter from "./routes/explore.routes";
 
 const PORT = Number(process.env.PORT) || 3000;
 
@@ -34,6 +35,7 @@ function createApp(): Express {
   app.use("/uploads", express.static("uploads"));
   app.use("/api", folloManageRouter);
   app.use("/api", HomeRouter);
+  app.use("/api/explore", ExploreRouter);
 
   app.get("/test", async (_req, res) => {
     try {
