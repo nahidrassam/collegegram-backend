@@ -6,7 +6,7 @@ import { FollowManagementRepository } from "./follow-management.repository";
 const actorSelect = {
   id: true,
   user_name: true,
-  profile: { select: { profile_pic: true } },
+  profile: { select: { profile_pic: true, display_name: true } },
 } as const;
 
 export class NotificationsRepository {
@@ -18,7 +18,7 @@ export class NotificationsRepository {
     recipientId: number,
     types: NotificationType[],
   ) {
-    return prisma.notification.findMany({
+    const notifications = await prisma.notification.findMany({
       where: {
         recipient_id: recipientId,
         type: { in: types },
@@ -36,10 +36,19 @@ export class NotificationsRepository {
         type: true,
         is_read: true,
         created_at: true,
-        actor: { select: actorSelect },
+        actor: {
+          select: {
+            ...actorSelect,
+            followers: {
+              where: { followerId: recipientId },
+              select: { status: true },
+            },
+          },
+        },
         post: {
           select: {
             id: true,
+            user: { select: { user_name: true } },
             media: {
               orderBy: { position: "asc" },
               take: 1,
@@ -51,6 +60,19 @@ export class NotificationsRepository {
           select: { id: true, content: true },
         },
       },
+    });
+
+    return notifications.map((notification) => {
+      if (!notification.actor) return notification;
+
+      const { followers, ...actor } = notification.actor;
+      return {
+        ...notification,
+        actor: {
+          ...actor,
+          follow_status: followers[0]?.status ?? null,
+        },
+      };
     });
   }
 
