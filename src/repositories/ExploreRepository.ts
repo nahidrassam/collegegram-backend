@@ -124,6 +124,19 @@ export class ExploreRepository {
       ],
       take: limit + 1,
       include: {
+        _count: {
+          select: {
+            likes: true,
+          },
+        },
+        likes: {
+          where: {
+            user_id: userId,
+          },
+          select: {
+            user_id: true,
+          },
+        },
         user: {
           select: {
             id: true,
@@ -160,7 +173,11 @@ export class ExploreRepository {
     });
 
     return {
-      items: posts.slice(0, limit),
+      items: posts.slice(0, limit).map(({ _count, likes, ...post }) => ({
+        ...post,
+        likeCount: _count.likes,
+        isLiked: likes.length > 0,
+      })),
       hasMore: posts.length > limit,
     };
   }
@@ -446,6 +463,19 @@ export class ExploreRepository {
       ],
       take: limit + 1,
       include: {
+        _count: {
+          select: {
+            likes: true,
+          },
+        },
+        likes: {
+          where: {
+            user_id: userId,
+          },
+          select: {
+            user_id: true,
+          },
+        },
         user: {
           select: {
             id: true,
@@ -482,7 +512,11 @@ export class ExploreRepository {
     });
 
     return {
-      items: posts.slice(0, limit),
+      items: posts.slice(0, limit).map(({ _count, likes, ...post }) => ({
+        ...post,
+        likeCount: _count.likes,
+        isLiked: likes.length > 0,
+      })),
       hasMore: posts.length > limit,
     };
   }
