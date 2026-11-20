@@ -1,0 +1,213 @@
+openapi: 3.0.3
+info:
+  title: Update Post API
+  version: 1.0.0
+  description: |
+    Updates a post owned by the authenticated user. The user's ID is extracted
+    from the JWT token; do not send userId in the request body. The backend
+    checks post ownership, so a user cannot update another user's post.
+
+    Frontend notes:
+    - `postId` must be a positive integer.
+    - The caption and both Boolean fields are required. Send Boolean fields as strings: "true" or "false".
+    - If `images` is omitted, all existing images are preserved.
+    - If new images are provided, all previous images are replaced. Send between one and ten files.
+    - Hashtags represent the complete final list, not just the hashtags to add.
+    - To remove all existing hashtags, omit the `hashtags` field or send an empty value.
+    - Hashtags are normalized and duplicates are removed by the backend.
+    - The backend removes old image files after successfully replacing the image records in the database.
+
+servers:
+  - url: http://localhost:3000
+
+security:
+  - bearerAuth: []
+
+paths:
+  /api/posts/{postId}:
+    put:
+      summary: Update a post
+      parameters:
+        - name: postId
+          in: path
+          required: true
+          description: ID of the post to update. Must be a positive integer.
+          schema:
+            type: integer
+            minimum: 1
+            example: 12
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - caption
+                - isCloseFriends
+                - commentsDisabled
+              properties:
+                caption:
+                  type: string
+                  minLength: 1
+                  description: Updated post caption. Must not be empty.
+                  example: Updated caption
+                hashtags:
+                  type: array
+                  description: |
+                    Complete final list of hashtags (without the `#` prefix).
+                    If omitted or empty, all existing hashtags are removed.
+                  items:
+                    type: string
+                  example:
+                    - nature
+                    - photography
+                isCloseFriends:
+                  type: string
+                  enum: ["true", "false"]
+                  description: Boolean sent as a string
+                commentsDisabled:
+                  type: string
+                  enum: ["true", "false"]
+                  description: Boolean sent as a string
+                images:
+                  type: array
+                  minItems: 1
+                  maxItems: 10
+                  description: |
+                    Optional. One to ten new image files (max 5 MB each; JPEG, PNG or WebP).
+                    If provided, all existing images are replaced. If omitted, existing
+                    images are preserved. The order of uploaded images is preserved.
+                  items:
+                    type: string
+                    format: binary
+            encoding:
+              images:
+                contentType: image/jpeg, image/png, image/webp
+            examples:
+              withoutReplacingImages:
+                summary: Update without replacing images (existing images are preserved)
+                value:
+                  caption: Updated caption
+                  hashtags:
+                    - nature
+                    - photography
+                  isCloseFriends: "false"
+                  commentsDisabled: "true"
+              withNewImages:
+                summary: Update with new images (all existing images are replaced)
+                value:
+                  caption: Updated caption
+                  images:
+                    - new-image-1.jpg
+                    - new-image-2.webp
+                  hashtags:
+                    - travel
+                  isCloseFriends: "true"
+                  commentsDisabled: "false"
+      responses:
+        "200":
+          description: Post updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: Post updated successfully
+                  data:
+                    $ref: "#/components/schemas/Post"
+        "400":
+          description: Invalid request data or invalid postId
+        "401":
+          description: Missing or invalid JWT token
+        "404":
+          description: Post does not exist or does not belong to the authenticated user
+        "500":
+          description: Server error or upload error not specifically handled by the current error handler
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    PostMedia:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 3
+        post_id:
+          type: integer
+          example: 12
+        image_url:
+          type: string
+          example: /uploads/posts/new-image-1.jpg
+        position:
+          type: integer
+          description: Display order of the image (ascending)
+          example: 0
+
+    Hashtag:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 5
+        name:
+          type: string
+          example: travel
+
+    PostHashtag:
+      type: object
+      properties:
+        post_id:
+          type: integer
+          example: 12
+        hashtag_id:
+          type: integer
+          example: 5
+        hashtag:
+          $ref: "#/components/schemas/Hashtag"
+
+    Post:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 12
+        user_id:
+          type: integer
+          example: 7
+        caption:
+          type: string
+          example: Updated caption
+        is_close_friends:
+          type: boolean
+          example: true
+        comments_disabled:
+          type: boolean
+          example: false
+        created_at:
+          type: string
+          format: date-time
+          example: "2026-11-06T13:26:42.079Z"
+        updated_at:
+          type: string
+          format: date-time
+          example: "2026-11-06T14:10:00.000Z"
+        media:
+          type: array
+          items:
+            $ref: "#/components/schemas/PostMedia"
+        hashtags:
+          type: array
+          items:
+            $ref: "#/components/schemas/PostHashtag"

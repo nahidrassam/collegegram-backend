@@ -9,6 +9,7 @@ import {
   validatProfileData,
 } from "../middlewares/auth-validation.middleware";
 import { profileUpload } from "../middlewares/upload.middleware";
+import { profileLikeStateMiddleware } from "../middlewares/profile-like-state.middleware";
 
 const userRepository = new RegisterRepository();
 const profileRepository = new ProfileRepository();
@@ -39,6 +40,7 @@ router.put(
 router.get(
   "/profile/:username",
   authMiddleware,
+  profileLikeStateMiddleware,
   profileController.getOtherUserProfile,
 ); 
 

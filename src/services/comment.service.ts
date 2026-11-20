@@ -1,0 +1,70 @@
+import { AppError } from "../utils/AppError";
+import { CommentRepository } from "../repositories/comment.repository";
+
+export class CommentService {
+  constructor(private readonly commentRepository: CommentRepository) {}
+
+  async listComments(postId: number, viewerId: number, page: number, limit: number) {
+    await this.ensureVisiblePost(postId, viewerId);
+    return this.commentRepository.listComments(postId, viewerId, (page - 1) * limit, limit);
+  }
+
+  async createComment(postId: number, userId: number, content: string) {
+    const post = await this.ensureVisiblePost(postId, userId);
+    if (post.comments_disabled) throw new AppError("Comments are disabled for this post", 403);
+    const comment = await this.commentRepository.createComment(postId, userId, content);
+    return {
+      id: comment.id,
+      content: comment.content,
+      created_at: comment.created_at,
+      author: {
+        id: comment.user.id,
+        user_name: comment.user.user_name,
+        display_name: comment.user.profile?.display_name ?? null,
+        profile_pic: comment.user.profile?.profile_pic ?? null,
+      },
+      likeCount: 0,
+      isLiked: false,
+      totalCount: await this.commentCountAfterCreate(postId),
+    };
+  }
+
+  async deleteComment(commentId: number, userId: number) {
+    const comment = await this.commentRepository.findComment(commentId);
+    if (!comment) throw new AppError("Comment not found", 404);
+    if (comment.user_id !== userId && comment.post.user_id !== userId) {
+      throw new AppError("You are not allowed to delete this comment", 403);
+    }
+    await this.commentRepository.deleteComment(commentId);
+  }
+
+  async likeComment(commentId: number, userId: number) {
+    const comment = await this.getExistingComment(commentId);
+    await this.ensureVisiblePost(comment.post_id, userId);
+    return this.commentRepository.addCommentLike(userId, commentId);
+  }
+
+  async unlikeComment(commentId: number, userId: number) {
+    const comment = await this.getExistingComment(commentId);
+    await this.ensureVisiblePost(comment.post_id, userId);
+    return this.commentRepository.removeCommentLike(userId, commentId);
+  }
+
+  private async ensureVisiblePost(postId: number, viewerId: number) {
+    const post = await this.commentRepository.getAccessiblePost(postId, viewerId);
+    if (!post) throw new AppError("Post not found", 404);
+    return post;
+  }
+
+  private async getExistingComment(commentId: number) {
+    const comment = await this.commentRepository.findComment(commentId);
+    if (!comment) {
+      throw new AppError("Comment not found", 404);
+    }
+    return comment;
+  }
+
+  private async commentCountAfterCreate(postId: number): Promise<number> {
+    return this.commentRepository.countComments(postId);
+  }
+}

@@ -1,0 +1,161 @@
+openapi: 3.0.3
+
+info:
+  title: Collegegram API
+  version: 1.0.0
+
+paths:
+  /api/posts/{postId}/like:
+    parameters:
+      - name: postId
+        in: path
+        required: true
+        description: ID of the post
+        schema:
+          type: integer
+          minimum: 1
+
+    put:
+      tags:
+        - Likes
+      summary: Like a post
+      description: Repeating this request does not create another like.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Post liked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PostLikeResponse"
+              example:
+                success: true
+                message: Post liked successfully
+                data:
+                  likeCount: 2
+                  isLiked: true
+        "400":
+          description: Invalid post ID
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationError"
+        "401":
+          description: Missing or invalid JWT
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Post not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+    delete:
+      tags:
+        - Likes
+      summary: Unlike a post
+      description: Removes the authenticated user's like. Repeating this request does not cause an error.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Post unliked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PostLikeResponse"
+              example:
+                success: true
+                message: Post unliked successfully
+                data:
+                  likeCount: 1
+                  isLiked: false
+        "400":
+          description: Invalid post ID
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationError"
+        "401":
+          description: Missing or invalid JWT
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Post not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    PostLikeState:
+      type: object
+      required:
+        - likeCount
+        - isLiked
+      properties:
+        likeCount:
+          type: integer
+          example: 2
+        isLiked:
+          type: boolean
+          example: true
+
+    PostLikeResponse:
+      type: object
+      required:
+        - success
+        - message
+        - data
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: Post liked successfully
+        data:
+          $ref: "#/components/schemas/PostLikeState"
+
+    ErrorResponse:
+      type: object
+      properties:
+        message:
+          type: string
+          example: Post not found
+
+    ValidationError:
+      type: object
+      properties:
+        message:
+          type: string
+          example: Invalid input
+        issues:
+          type: array
+          items:
+            type: object

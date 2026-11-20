@@ -1,0 +1,18 @@
+import { Router } from "express";
+import { CommentController } from "../controllers/comment.controller";
+import { authMiddleware } from "../middlewares/auth-validation.middleware";
+import { CommentRepository } from "../repositories/comment.repository";
+import { CommentService } from "../services/comment.service";
+
+const router = Router();
+const commentRepository = new CommentRepository();
+const commentService = new CommentService(commentRepository);
+const commentController = new CommentController(commentService);
+
+router.get("/posts/:postId/comments", authMiddleware, commentController.listComments.bind(commentController));
+router.post("/posts/:postId/comments", authMiddleware, commentController.createComment.bind(commentController));
+router.delete("/comments/:commentId", authMiddleware, commentController.deleteComment.bind(commentController));
+router.put("/comments/:commentId/like", authMiddleware, commentController.likeComment.bind(commentController));
+router.delete("/comments/:commentId/like", authMiddleware, commentController.unlikeComment.bind(commentController));
+
+export default router;
