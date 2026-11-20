@@ -52,6 +52,56 @@ export class CommentService {
     };
   }
 
+  async listReplies(parentCommentId: number, viewerId: number) {
+    const parent = await this.getExistingComment(parentCommentId);
+    await this.ensureVisiblePost(parent.post_id, viewerId);
+    return this.commentRepository.listReplies(parentCommentId, viewerId);
+  }
+
+  async createReply(parentCommentId: number, userId: number, content: string) {
+    const parent = await this.getExistingComment(parentCommentId);
+    const post = await this.ensureVisiblePost(parent.post_id, userId);
+    if (post.comments_disabled) {
+      throw new AppError("Comments are disabled for this post", 403);
+    }
+
+    const reply = await prisma.$transaction(async (tx) => {
+      const createdReply = await this.commentRepository.createComment(
+        parent.post_id,
+        userId,
+        content,
+        tx,
+        parentCommentId,
+      );
+      await this.notificationsService.createNotification(
+        {
+          recipientId: parent.user_id,
+          actorId: userId,
+          type: "COMMENT",
+          postId: parent.post_id,
+          commentId: createdReply.id,
+        },
+        tx,
+      );
+      return createdReply;
+    });
+
+    return {
+      id: reply.id,
+      content: reply.content,
+      created_at: reply.created_at,
+      author: {
+        id: reply.user.id,
+        user_name: reply.user.user_name,
+        display_name: reply.user.profile?.display_name ?? null,
+        profile_pic: reply.user.profile?.profile_pic ?? null,
+      },
+      likeCount: 0,
+      isLiked: false,
+      replyCount: await this.commentRepository.countReplies(parentCommentId),
+    };
+  }
+
   async deleteComment(commentId: number, userId: number) {
     const comment = await this.commentRepository.findComment(commentId);
     if (!comment) throw new AppError("Comment not found", 404);

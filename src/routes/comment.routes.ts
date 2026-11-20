@@ -16,6 +16,8 @@ const commentController = new CommentController(commentService);
 
 router.get("/posts/:postId/comments", authMiddleware, commentController.listComments.bind(commentController));
 router.post("/posts/:postId/comments", authMiddleware, commentController.createComment.bind(commentController));
+router.get("/comments/:commentId/replies", authMiddleware, commentController.listReplies.bind(commentController));
+router.post("/comments/:commentId/replies", authMiddleware, commentController.createReply.bind(commentController));
 router.delete("/comments/:commentId", authMiddleware, commentController.deleteComment.bind(commentController));
 router.put("/comments/:commentId/like", authMiddleware, commentController.likeComment.bind(commentController));
 router.delete("/comments/:commentId/like", authMiddleware, commentController.unlikeComment.bind(commentController));
