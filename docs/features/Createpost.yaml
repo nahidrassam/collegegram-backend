@@ -1,0 +1,179 @@
+openapi: 3.0.3
+info:
+  title: Create Post API
+  version: 1.0.0
+  description: |
+    Creates a post for the authenticated user. The user's ID is extracted from
+    the JWT token; do not send userId in the request body.
+
+    Frontend notes:
+    - At least one image is required; a maximum of ten images can be uploaded.
+    - Each image must be no larger than 5 MB. Supported formats: JPEG, PNG, WebP.
+    - Send Boolean fields as strings: "true" or "false".
+    - Send hashtags without the `#` prefix. Multiple hashtags are sent using repeated `hashtags` fields.
+    - If hashtags are omitted, the backend treats them as an empty array.
+    - Multiple images are sent using repeated `images` fields. The field name must be exactly `images`.
+    - Image order is preserved through the `position` property.
+    - The backend converts hashtags to lowercase, removes spaces and leading `#` characters, and removes duplicates.
+
+servers:
+  - url: http://localhost:3000
+
+security:
+  - bearerAuth: []
+
+paths:
+  /api/posts:
+    post:
+      summary: Create a post
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - caption
+                - images
+              properties:
+                caption:
+                  type: string
+                  minLength: 1
+                  description: Post caption. Must not be empty.
+                  example: My first post
+                images:
+                  type: array
+                  minItems: 1
+                  maxItems: 10
+                  description: |
+                    One to ten image files (max 5 MB each; JPEG, PNG or WebP).
+                    The order of uploaded images is preserved.
+                  items:
+                    type: string
+                    format: binary
+                hashtags:
+                  type: array
+                  description: Hashtags without the `#` prefix. Defaults to an empty array.
+                  default: []
+                  items:
+                    type: string
+                  example:
+                    - nature
+                    - photography
+                isCloseFriends:
+                  type: string
+                  enum: ["true", "false"]
+                  default: "false"
+                  description: Boolean sent as a string
+                commentsDisabled:
+                  type: string
+                  enum: ["true", "false"]
+                  default: "false"
+                  description: Boolean sent as a string
+            encoding:
+              images:
+                contentType: image/jpeg, image/png, image/webp
+      responses:
+        "201":
+          description: Post created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: Post created successfully
+                  data:
+                    $ref: "#/components/schemas/Post"
+        "400":
+          description: Invalid request data or no image provided
+        "401":
+          description: Missing or invalid JWT token
+        "500":
+          description: Server error or upload error not specifically handled by the current error handler
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    PostMedia:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        post_id:
+          type: integer
+          example: 12
+        image_url:
+          type: string
+          example: /uploads/posts/image-1.webp
+        position:
+          type: integer
+          description: Display order of the image (ascending)
+          example: 0
+
+    Hashtag:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 3
+        name:
+          type: string
+          example: nature
+
+    PostHashtag:
+      type: object
+      properties:
+        post_id:
+          type: integer
+          example: 12
+        hashtag_id:
+          type: integer
+          example: 3
+        hashtag:
+          $ref: "#/components/schemas/Hashtag"
+
+    Post:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 12
+        user_id:
+          type: integer
+          example: 7
+        caption:
+          type: string
+          example: My first post
+        is_close_friends:
+          type: boolean
+          example: false
+        comments_disabled:
+          type: boolean
+          example: false
+        created_at:
+          type: string
+          format: date-time
+          example: "2026-11-06T13:26:42.079Z"
+        updated_at:
+          type: string
+          format: date-time
+          example: "2026-11-06T13:26:42.079Z"
+        media:
+          type: array
+          items:
+            $ref: "#/components/schemas/PostMedia"
+        hashtags:
+          type: array
+          items:
+            $ref: "#/components/schemas/PostHashtag"
