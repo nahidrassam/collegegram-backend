@@ -329,4 +329,161 @@ export class ExploreRepository {
       hasMore: hashtags.length > limit,
     };
   }
+
+  async getHashtagById(
+    hashtagId: number,
+  ): Promise<ExploreHashtag | null> {
+    return prisma.hashtag.findUnique({
+      where: {
+        id: hashtagId,
+      },
+      select: {
+        id: true,
+        name: true,
+      },
+    });
+  }
+
+  async getHashtagPosts(
+    limit: number,
+    userId: number,
+    hashtagId: number,
+    cursor: ExploreCursor | undefined,
+  ): Promise<ExploreRepositoryResult<HomeFeedPost>> {
+    const posts = await prisma.post.findMany({
+      where: {
+        hashtags: {
+          some: {
+            hashtag_id: hashtagId,
+          },
+        },
+        user: {
+          OR: [
+            {
+              id: userId,
+            },
+            {
+              is_private: false,
+            },
+            {
+              is_private: true,
+              followers: {
+                some: {
+                  followerId: userId,
+                  status: "ACCEPTED",
+                },
+              },
+            },
+          ],
+          blocking: {
+            none: {
+              blockedId: userId,
+            },
+          },
+          blockedBy: {
+            none: {
+              blockerId: userId,
+            },
+          },
+        },
+        AND: [
+          {
+            OR: [
+              {
+                is_close_friends: false,
+              },
+              {
+                is_close_friends: true,
+                OR: [
+                  {
+                    user_id: userId,
+                  },
+                  {
+                    user: {
+                      followers: {
+                        some: {
+                          followerId: userId,
+                          status: "ACCEPTED",
+                          closeFriend: {
+                            isNot: null,
+                          },
+                        },
+                      },
+                    },
+                  },
+                ],
+              },
+            ],
+          },
+          ...(cursor?.type === "posts"
+            ? [
+                {
+                  OR: [
+                    {
+                      created_at: {
+                        lt: cursor.createdAt,
+                      },
+                    },
+                    {
+                      created_at: cursor.createdAt,
+                      id: {
+                        lt: cursor.id,
+                      },
+                    },
+                  ],
+                },
+              ]
+            : []),
+        ],
+      },
+      orderBy: [
+        {
+          created_at: "desc",
+        },
+        {
+          id: "desc",
+        },
+      ],
+      take: limit + 1,
+      include: {
+        user: {
+          select: {
+            id: true,
+            user_name: true,
+            profile: {
+              select: {
+                profile_pic: true,
+                display_name: true,
+              },
+            },
+          },
+        },
+        media: {
+          orderBy: {
+            position: "asc",
+          },
+          select: {
+            id: true,
+            image_url: true,
+            position: true,
+          },
+        },
+        hashtags: {
+          select: {
+            hashtag: {
+              select: {
+                id: true,
+                name: true,
+              },
+            },
+          },
+        },
+      },
+    });
+
+    return {
+      items: posts.slice(0, limit),
+      hasMore: posts.length > limit,
+    };
+  }
 }

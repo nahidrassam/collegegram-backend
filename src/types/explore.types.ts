@@ -57,6 +57,12 @@ export type ExploreHashtagsResult = {
   pagination: ExplorePagination;
 };
 
+export type ExploreHashtagPostsResult = {
+  hashtag: ExploreHashtag;
+  posts: HomeFeedPost[];
+  pagination: ExplorePagination;
+};
+
 export type ExploreResult =
   | ExplorePostsResult
   | ExplorePeopleResult

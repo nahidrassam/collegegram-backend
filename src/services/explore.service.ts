@@ -5,6 +5,7 @@ import type {
   ExploreCursor,
   ExploreFilter,
   ExploreResult,
+  ExploreHashtagPostsResult,
 } from "../types/explore.types";
 
 export class ExploreService {
@@ -160,5 +161,47 @@ export class ExploreService {
     } catch {
       throw new AppError("Invalid cursor value", 400);
     }
+  }
+
+  async getHashtagPosts(
+    limit: number,
+    userId: number,
+    hashtagId: number,
+    cursorValue: string | undefined,
+  ): Promise<ExploreHashtagPostsResult> {
+    const hashtag = await this.exploreRepo.getHashtagById(hashtagId);
+
+    if (!hashtag) {
+      throw new AppError("Hashtag not found", 404);
+    }
+
+    const cursor = cursorValue
+      ? this.decodeCursor(cursorValue, "all")
+      : undefined;
+
+    const result = await this.exploreRepo.getHashtagPosts(
+      limit,
+      userId,
+      hashtagId,
+      cursor,
+    );
+
+    const lastPost = result.items[result.items.length - 1];
+
+    return {
+      hashtag,
+      posts: result.items,
+      pagination: {
+        hasMore: result.hasMore,
+        nextCursor:
+          result.hasMore && lastPost
+            ? this.encodeCursor({
+                type: "posts",
+                id: lastPost.id,
+                createdAt: lastPost.created_at,
+              })
+            : null,
+      },
+    };
   }
 }

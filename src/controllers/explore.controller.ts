@@ -27,5 +27,25 @@ export class ExploreController {
       next(error);
     }
   }
-}
 
+  async getHashtagPosts(req: Request, res: Response, next: NextFunction) {
+    try {
+      const userId = req.user!.userId;
+      const { hashtagId, limit, cursor } = res.locals.hashtagQuery;
+
+      const result = await this.exploreService.getHashtagPosts(
+        limit,
+        userId,
+        hashtagId,
+        cursor,
+      );
+
+      return res.status(200).json({
+        success: true,
+        data: result,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+}
