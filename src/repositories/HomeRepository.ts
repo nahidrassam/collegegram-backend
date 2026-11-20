@@ -93,6 +93,11 @@ export class HomeRepository {
           select: { user_id: true },
           take: 1,
         },
+        savedBy: {
+          where: { user_id: userId },
+          select: { user_id: true },
+          take: 1,
+        },
         user: {
           select: {
             id: true,
@@ -128,10 +133,11 @@ export class HomeRepository {
       },
     });
     const hasMore = posts.length > limit;
-    const feedPosts = posts.slice(0, limit).map(({ _count, likes, ...post }) => ({
+    const feedPosts = posts.slice(0, limit).map(({ _count, likes, savedBy, ...post }) => ({
       ...post,
       likeCount: _count.likes,
       isLiked: likes.length > 0,
+      isSaved: savedBy.length > 0,
     }));
 
     return {
