@@ -205,7 +205,15 @@ export class PostRepository {
         },
         user: {
           select: {
+            id: true,
+            user_name: true,
             is_private: true,
+            profile: {
+              select: {
+                display_name: true,
+                profile_pic: true,
+              },
+            },
             blocking: {
               where: { blockedId: userId },
               select: { blockerId: true },
@@ -254,6 +262,12 @@ export class PostRepository {
     const { _count, likes, user, ...postData } = post;
     return {
       ...postData,
+      author: {
+        id: user.id,
+        user_name: user.user_name,
+        display_name: user.profile?.display_name ?? null,
+        profile_pic: user.profile?.profile_pic ?? null,
+      },
       likeCount: _count.likes,
       isLiked: likes.length > 0,
     };

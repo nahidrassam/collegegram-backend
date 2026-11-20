@@ -140,3 +140,21 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/PostHashtag"
+        author:
+          type: object
+          description: Public profile information for the post owner
+          properties:
+            id:
+              type: integer
+              example: 7
+            user_name:
+              type: string
+              example: sara
+            display_name:
+              type: string
+              nullable: true
+              example: Sara
+            profile_pic:
+              type: string
+              nullable: true
+              example: /uploads/profiles/sara.jpg
