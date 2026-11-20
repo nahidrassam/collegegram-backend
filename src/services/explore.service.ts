@@ -22,12 +22,15 @@ export class ExploreService {
       ? this.decodeCursor(cursorValue, filter)
       : undefined;
 
+    const normalizedSearch =
+      search?.trim().replace(/^[@#]/, "").trim() || undefined;
+
     if (filter === "all") {
       const result = await this.exploreRepo.getExplorePosts(
         limit,
         userId,
         cursor,
-        search,
+        normalizedSearch,
       );
 
       const lastPost = result.items[result.items.length - 1];
@@ -53,7 +56,7 @@ export class ExploreService {
         limit,
         userId,
         cursor,
-        search,
+        normalizedSearch,
       );
 
       const lastPerson = result.items[result.items.length - 1];
@@ -77,7 +80,7 @@ export class ExploreService {
       limit,
       userId,
       cursor,
-      search,
+      normalizedSearch,
     );
 
     const lastHashtag = result.items[result.items.length - 1];
@@ -93,8 +96,8 @@ export class ExploreService {
                 id: lastHashtag.id,
               })
             : null,
-      },
-    };
+        },
+      };
   }
 
   private encodeCursor(cursor: ExploreCursor): string {
