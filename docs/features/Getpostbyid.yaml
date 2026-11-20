@@ -1,0 +1,140 @@
+openapi: 3.0.3
+info:
+  title: Get Post By ID API
+  version: 1.0.0
+  description: |
+    Retrieves a single post by its ID. The post is returned only if it belongs
+    to the authenticated user.
+
+    Frontend notes:
+    - `postId` must be a positive integer.
+    - If the post does not exist or belongs to another user, the backend returns 404 Not Found.
+    - Images are returned in ascending order by `media.position`.
+    - The `image_url` field contains the image path served by the backend.
+    - The frontend must include the JWT token in the Authorization header.
+
+servers:
+  - url: http://localhost:3000
+
+security:
+  - bearerAuth: []
+
+paths:
+  /api/posts/{postId}:
+    get:
+      summary: Get a post by ID
+      parameters:
+        - name: postId
+          in: path
+          required: true
+          description: ID of the post to retrieve. Must be a positive integer.
+          schema:
+            type: integer
+            minimum: 1
+            example: 12
+      responses:
+        "200":
+          description: Post retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: Post retrieved successfully
+                  data:
+                    $ref: "#/components/schemas/Post"
+        "400":
+          description: Invalid postId
+        "401":
+          description: Missing or invalid JWT token
+        "404":
+          description: Post does not exist or does not belong to the authenticated user
+        "500":
+          description: Server error
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    PostMedia:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        post_id:
+          type: integer
+          example: 12
+        image_url:
+          type: string
+          example: /uploads/posts/image-1.webp
+        position:
+          type: integer
+          description: Display order of the image (ascending)
+          example: 0
+
+    Hashtag:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 3
+        name:
+          type: string
+          example: nature
+
+    PostHashtag:
+      type: object
+      properties:
+        post_id:
+          type: integer
+          example: 12
+        hashtag_id:
+          type: integer
+          example: 3
+        hashtag:
+          $ref: "#/components/schemas/Hashtag"
+
+    Post:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 12
+        user_id:
+          type: integer
+          example: 7
+        caption:
+          type: string
+          example: My first post
+        is_close_friends:
+          type: boolean
+          example: false
+        comments_disabled:
+          type: boolean
+          example: false
+        created_at:
+          type: string
+          format: date-time
+          example: "2026-11-06T13:26:42.079Z"
+        updated_at:
+          type: string
+          format: date-time
+          example: "2026-11-06T13:26:42.079Z"
+        media:
+          type: array
+          items:
+            $ref: "#/components/schemas/PostMedia"
+        hashtags:
+          type: array
+          items:
+            $ref: "#/components/schemas/PostHashtag"
