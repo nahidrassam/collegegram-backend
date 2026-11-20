@@ -3,10 +3,15 @@ import { CommentController } from "../controllers/comment.controller";
 import { authMiddleware } from "../middlewares/auth-validation.middleware";
 import { CommentRepository } from "../repositories/comment.repository";
 import { CommentService } from "../services/comment.service";
+import { NotificationsRepository } from "../repositories/notification.repository";
+import { NotificationsService } from "../services/notifications.service";
 
 const router = Router();
 const commentRepository = new CommentRepository();
-const commentService = new CommentService(commentRepository);
+const commentService = new CommentService(
+  commentRepository,
+  new NotificationsService(new NotificationsRepository()),
+);
 const commentController = new CommentController(commentService);
 
 router.get("/posts/:postId/comments", authMiddleware, commentController.listComments.bind(commentController));

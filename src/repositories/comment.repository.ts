@@ -1,3 +1,4 @@
+import { Prisma } from "../generated/prisma/client";
 import { prisma } from "../lib/prisma";
 
 export type CommentLikeState = {
@@ -80,8 +81,13 @@ export class CommentRepository {
     return { comments: data, totalCount };
   }
 
-  async createComment(postId: number, userId: number, content: string) {
-    return prisma.comment.create({
+  async createComment(
+    postId: number,
+    userId: number,
+    content: string,
+    db: Prisma.TransactionClient,
+  ) {
+    return db.comment.create({
       data: { post_id: postId, user_id: userId, content },
       select: {
         id: true,

@@ -1,8 +1,13 @@
 import { AppError } from "../utils/AppError";
 import { CommentRepository } from "../repositories/comment.repository";
+import { NotificationsService } from "./notifications.service";
+import { prisma } from "../lib/prisma";
 
 export class CommentService {
-  constructor(private readonly commentRepository: CommentRepository) {}
+  constructor(
+    private readonly commentRepository: CommentRepository,
+    private readonly notificationsService: NotificationsService,
+  ) {}
 
   async listComments(postId: number, viewerId: number, page: number, limit: number) {
     await this.ensureVisiblePost(postId, viewerId);
@@ -12,7 +17,25 @@ export class CommentService {
   async createComment(postId: number, userId: number, content: string) {
     const post = await this.ensureVisiblePost(postId, userId);
     if (post.comments_disabled) throw new AppError("Comments are disabled for this post", 403);
-    const comment = await this.commentRepository.createComment(postId, userId, content);
+    const comment = await prisma.$transaction(async (tx) => {
+      const createdComment = await this.commentRepository.createComment(
+        postId,
+        userId,
+        content,
+        tx,
+      );
+      await this.notificationsService.createNotification(
+        {
+          recipientId: post.user_id,
+          actorId: userId,
+          type: "COMMENT",
+          postId,
+          commentId: createdComment.id,
+        },
+        tx,
+      );
+      return createdComment;
+    });
     return {
       id: comment.id,
       content: comment.content,
