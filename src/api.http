@@ -56,3 +56,10 @@ Content-Type: image/jpeg
 
 < /Users/ArghavanAnsari/Downloads/images-2.jpeg
 --MyBoundary--
+
+
+
+### Explore
+GET http://localhost:3000/api/explore?limit=10
+Authorization: Bearer YOUR_TOKEN
+
