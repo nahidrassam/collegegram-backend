@@ -125,4 +125,16 @@ export class ProfileRepository {
 
     return closeFriend;
   }
+  async IsMycloseFriend(viewerId: number, userId: number) {
+    const closeFriend = await prisma.closeFriend.findUnique({
+      where: {
+        ownerId_friendId: {
+          ownerId: viewerId,
+          friendId: userId,
+        },
+      },
+    });
+
+    return closeFriend;
+  }
 }
