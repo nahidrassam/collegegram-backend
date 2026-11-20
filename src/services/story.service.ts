@@ -1,5 +1,5 @@
 import path from "node:path";
-import { unlink } from "node:fs/promises";
+import { removeFile } from "../utils/removeFile";
 import { StoryRepository } from "../repositories/story.repository";
 import { AppError } from "../utils/AppError";
 import type { StoryType } from "../generated/prisma/client";
@@ -84,7 +84,7 @@ export class StoryService {
       };
     } catch (error) {
       if (uploadedFilePath) {
-        await unlink(uploadedFilePath).catch(() => {});
+        await removeFile(uploadedFilePath);
       }
       throw error;
     }
@@ -238,7 +238,7 @@ export class StoryService {
         "stories",
         path.basename(story.media_url),
       );
-      await unlink(filePath).catch(() => {});
+      await removeFile(filePath);
     }
   }
 

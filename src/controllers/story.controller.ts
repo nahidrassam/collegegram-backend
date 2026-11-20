@@ -1,5 +1,6 @@
 import type { Request, Response, NextFunction } from "express";
 import { StoryService } from "../services/story.service";
+import { removeFile } from "../utils/removeFile";
 import {
   createStorySchema,
   storyIdSchema,
@@ -11,6 +12,11 @@ export class StoryController {
 
   // POST /stories
   async createStory(req: Request, res: Response, next: NextFunction) {
+    // Tracks whether the service has taken ownership of the uploaded file.
+    // If an error occurs before that point (e.g. body validation), the
+    // controller is responsible for cleaning up the already-uploaded file.
+    let serviceStarted = false;
+
     try {
       const validated = createStorySchema.parse(req.body);
       const userId = req.user!.userId;
@@ -25,6 +31,7 @@ export class StoryController {
         });
       }
 
+      serviceStarted = true;
       const story = await this.storyService.createStory(
         {
           userId,
@@ -42,6 +49,9 @@ export class StoryController {
         data: story,
       });
     } catch (error) {
+      if (!serviceStarted) {
+        await removeFile(req.file?.path);
+      }
       next(error);
     }
   }
