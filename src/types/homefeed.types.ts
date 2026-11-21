@@ -20,6 +20,7 @@ export type HomeFeedPost = {
   created_at: Date;
   likeCount: number;
   isLiked: boolean;
+  isSaved: boolean;
   user: {
     id: number;
     user_name: string;
