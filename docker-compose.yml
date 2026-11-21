@@ -14,6 +14,12 @@ services:
       - --collation-server=utf8mb4_unicode_ci
     volumes:
       - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-p$${MYSQL_ROOT_PASSWORD}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
 
   mailpit:
     image: axllent/mailpit
@@ -22,5 +28,71 @@ services:
       - "1025:1025"
       - "8025:8025"
 
+  migration:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: migration
+
+    container_name: college-migration
+
+    environment:
+      DATABASE_URL: ${DATABASE_URL_DOCKER}
+
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+    command: ["npx", "prisma", "migrate", "deploy"]
+
+    restart: "no"
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: college-backend
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USERNAME: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_DATABASE: ${DB_DATABASE}
+      DATABASE_URL: ${DATABASE_URL_DOCKER}
+
+      JWT_SECRET: ${JWT_SECRET}
+
+      SMTP_HOST: mailpit
+      SMTP_PORT: 1025
+
+    ports:
+      - "3000:3000"
+
+    depends_on:
+      migration:
+        condition: service_completed_successfully
+      mailpit:
+        condition: service_started
+
+    volumes:
+      - uploads_data:/app/uploads
+
+
+  frontend:
+    build:
+      context: ../frontend
+      dockerfile: Dockerfile
+    container_name: college-frontend
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+
 volumes:
   mysql_data:
+  uploads_data:
