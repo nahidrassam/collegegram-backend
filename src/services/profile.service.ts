@@ -142,6 +142,7 @@ export class ProfileServices {
         user_name: targetUser.user_name,
         isPrivate: targetUser.is_private,
         followStatus: follow?.status ?? null,
+        isBlocked: !!blockedUser,
         postsCount: targetUser._count.posts,
         followersCount: targetUser._count.followers,
         followingCount: targetUser._count.following,
