@@ -1,0 +1,237 @@
+openapi: 3.0.3
+info:
+  title: Get Home Feed API (Authenticated User Feed)
+  version: 1.0.0
+  description: |
+    Returns the authenticated user's Home Feed using cursor-based pagination.
+    This endpoint returns the Home Feed, not the user's own posts or public profile posts.
+
+    Feed rules:
+    - Only posts from users followed with `ACCEPTED` status are returned.
+    - The authenticated user's own posts and posts involving a block in either direction are excluded.
+    - Close Friends posts are returned only if the authenticated user is on the author's Close Friends list.
+    - Posts are sorted newest first; media is sorted by `position`.
+
+    Frontend notes:
+    - Use `nextCursor` as the `cursor` in the next request. Stop when `hasMore` is false.
+    - Profile fields may be null.
+    - Image URLs are relative; prepend the backend base URL.
+    - If `posts` is empty, display "No posts to show".
+
+servers:
+  - url: http://localhost:3000
+
+security:
+  - bearerAuth: []
+
+paths:
+  /api/homefeed:
+    get:
+      summary: Get home feed
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          description: Number of posts per request
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 10
+        - name: cursor
+          in: query
+          required: false
+          description: Cursor for retrieving the next page. Use the `nextCursor` value from the previous response.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Home feed retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      posts:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/FeedPost"
+                      pagination:
+                        $ref: "#/components/schemas/FeedPagination"
+              examples:
+                withPosts:
+                  summary: First page with more results
+                  value:
+                    success: true
+                    data:
+                      posts:
+                        - id: 12
+                          caption: My first post
+                          created_at: "2026-11-06T13:26:42.079Z"
+                          user:
+                            id: 7
+                            user_name: niki
+                            profile:
+                              profile_pic: /uploads/profile/image.webp
+                              display_name: Niki
+                          media:
+                            - id: 1
+                              image_url: /uploads/posts/image-1.webp
+                              position: 0
+                          hashtags:
+                            - hashtag:
+                                id: 3
+                                name: nature
+                      pagination:
+                        nextCursor: "<NEXT_CURSOR>"
+                        hasMore: true
+                emptyFeed:
+                  summary: Empty feed
+                  value:
+                    success: true
+                    data:
+                      posts: []
+                      pagination:
+                        nextCursor: null
+                        hasMore: false
+        "400":
+          description: Invalid query parameters or invalid cursor
+          content:
+            application/json:
+              examples:
+                invalidFeed:
+                  summary: Invalid query parameters
+                  value:
+                    success: false
+                    message: Invalid feed
+                invalidCursor:
+                  summary: Invalid cursor
+                  value:
+                    message: Invalid cursor value
+        "401":
+          description: Missing or invalid JWT
+          content:
+            application/json:
+              examples:
+                unauthorized:
+                  summary: Missing or invalid JWT
+                  value:
+                    message: Unauthorized
+                invalidToken:
+                  summary: Invalid or expired token
+                  value:
+                    message: Invalide token
+                invalidTokenPayload:
+                  summary: Invalid token payload
+                  value:
+                    message: Invalide token payload
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              example:
+                message: Internal server error
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    FeedPagination:
+      type: object
+      properties:
+        nextCursor:
+          type: string
+          nullable: true
+          description: Cursor to send in the next request, or null when there are no more posts
+          example: "<NEXT_CURSOR>"
+        hasMore:
+          type: boolean
+          description: Whether more posts are available
+
+    FeedProfile:
+      type: object
+      nullable: true
+      properties:
+        profile_pic:
+          type: string
+          nullable: true
+          description: Relative image URL; prepend the backend base URL
+          example: /uploads/profile/image.webp
+        display_name:
+          type: string
+          nullable: true
+          example: Niki
+
+    FeedUser:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 7
+        user_name:
+          type: string
+          example: niki
+        profile:
+          $ref: "#/components/schemas/FeedProfile"
+
+    FeedMedia:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        image_url:
+          type: string
+          description: Relative image URL; prepend the backend base URL
+          example: /uploads/posts/image-1.webp
+        position:
+          type: integer
+          description: Display order of the image (ascending)
+          example: 0
+
+    FeedHashtag:
+      type: object
+      properties:
+        hashtag:
+          type: object
+          properties:
+            id:
+              type: integer
+              example: 3
+            name:
+              type: string
+              example: nature
+
+    FeedPost:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 12
+        caption:
+          type: string
+          example: My first post
+        created_at:
+          type: string
+          format: date-time
+          example: "2026-11-06T13:26:42.079Z"
+        user:
+          $ref: "#/components/schemas/FeedUser"
+        media:
+          type: array
+          items:
+            $ref: "#/components/schemas/FeedMedia"
+        hashtags:
+          type: array
+          items:
+            $ref: "#/components/schemas/FeedHashtag"

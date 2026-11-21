@@ -1,0 +1,449 @@
+openapi: 3.0.3
+info:
+  title: Comment and Comment Like API
+  version: 1.0.0
+  description: |
+    All endpoints require an authenticated user (`Authorization: Bearer <JWT_TOKEN>`).
+    The authenticated user is taken from the JWT. Do not send userId in the URL or request body.
+
+    Access rules:
+    - A valid JWT is required for every endpoint.
+    - A post must be visible to the authenticated user under the existing public/private, block, and Close Friends rules. Inaccessible or missing posts return 404.
+    - `comments_disabled` prevents creating comments. It does not change the list endpoint behavior.
+    - Only the comment author or post owner may delete a comment.
+    - A user may like/unlike a comment only while they can access its post.
+
+    Frontend notes:
+    - Use `GET /api/posts/{postId}/comments?page={page}&limit={limit}` wherever a post is shown (post detail, profile posts, home feed).
+    - For a comment's like button, send PUT when `isLiked` is false and DELETE when it is true.
+    - Update the displayed like state/count from the response `data` fields.
+    - Use `totalCount` to update the post's comment count.
+    - `profile_pic` and `display_name` may be null; handle those values in the UI.
+    - Replies can be listed and created at `/api/comments/{commentId}/replies`.
+    - Reply lists are returned in full, ordered oldest first, without pagination.
+    - A reply notification is sent to the author of the comment being replied to.
+
+servers:
+  - url: http://localhost:3000
+
+security:
+  - bearerAuth: []
+
+paths:
+  /api/posts/{postId}/comments:
+    get:
+      summary: List comments for a post
+      description: |
+        Returns top-level comments in chronological order (oldest first).
+        `totalCount` counts top-level comments. Each comment includes `replyCount`;
+        replies are not returned by this endpoint. If there are no top-level
+        comments, `comments` is `[]` and `totalCount` is 0.
+      parameters:
+        - $ref: "#/components/parameters/PostId"
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 20
+      responses:
+        "200":
+          description: Comments retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: Comments retrieved successfully
+                  data:
+                    type: object
+                    properties:
+                      comments:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/Comment"
+                      totalCount:
+                        type: integer
+                        example: 1
+                      page:
+                        type: integer
+                        example: 1
+                      limit:
+                        type: integer
+                        example: 20
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+    post:
+      summary: Create a comment
+      description: |
+        The comment author is taken from the JWT, not the request body.
+        Comments cannot be added when comments are disabled for the post.
+      parameters:
+        - $ref: "#/components/parameters/PostId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCommentRequest"
+      responses:
+        "201":
+          description: Comment created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: Comment created successfully
+                  data:
+                    $ref: "#/components/schemas/CreatedComment"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: Comments are disabled for the post
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /api/comments/{commentId}/replies:
+    get:
+      summary: List direct replies to a comment
+      description: |
+        Returns all direct replies to the specified comment in chronological
+        order (oldest first). The parent comment's post must be visible to the
+        authenticated user. The response includes the reply list and its count.
+      parameters:
+        - $ref: "#/components/parameters/CommentId"
+      responses:
+        "200":
+          description: Replies retrieved successfully
+          content:
+            application/json:
+              example:
+                success: true
+                message: Replies retrieved successfully
+                data:
+                  replies: []
+                  totalCount: 0
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+    post:
+      summary: Reply to a comment
+      description: |
+        Creates a direct reply under the specified comment. The reply author is
+        taken from the JWT. The parent comment's post must be visible and must
+        allow comments. A COMMENT notification is sent to the parent comment's
+        author, subject to the notification block and self-notification rules.
+      parameters:
+        - $ref: "#/components/parameters/CommentId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCommentRequest"
+      responses:
+        "201":
+          description: Reply created successfully
+          content:
+            application/json:
+              example:
+                success: true
+                message: Reply created successfully
+                data:
+                  id: 43
+                  content: Thanks for your comment
+                  likeCount: 0
+                  isLiked: false
+                  replyCount: 1
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: Comments are disabled for the post
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /api/comments/{commentId}:
+    delete:
+      summary: Delete a comment
+      description: |
+        The comment can be deleted by its author or by the owner of the post it
+        belongs to. Deleting a comment also removes its replies and comment likes
+        through the database cascade rules.
+      parameters:
+        - $ref: "#/components/parameters/CommentId"
+      responses:
+        "200":
+          description: Comment deleted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: Comment deleted successfully
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: The requester is not allowed to delete the comment
+          content:
+            application/json:
+              example:
+                message: You are not allowed to delete this comment
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /api/comments/{commentId}/like:
+    put:
+      summary: Like a comment
+      description: |
+        Each authenticated user can have at most one active like per comment.
+        Repeating this request does not create a duplicate like.
+      parameters:
+        - $ref: "#/components/parameters/CommentId"
+      responses:
+        "200":
+          description: Comment liked successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CommentLikeResponse"
+              example:
+                success: true
+                message: Comment liked successfully
+                data:
+                  likeCount: 1
+                  isLiked: true
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+    delete:
+      summary: Unlike a comment
+      description: Repeating this request keeps the comment unliked and returns the current state.
+      parameters:
+        - $ref: "#/components/parameters/CommentId"
+      responses:
+        "200":
+          description: Comment unliked successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CommentLikeResponse"
+              example:
+                success: true
+                message: Comment unliked successfully
+                data:
+                  likeCount: 0
+                  isLiked: false
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    PostId:
+      name: postId
+      in: path
+      required: true
+      schema:
+        type: integer
+        example: 30
+    CommentId:
+      name: commentId
+      in: path
+      required: true
+      schema:
+        type: integer
+        example: 42
+
+  responses:
+    ValidationError:
+      description: Invalid path/query/body input, empty comment text, or content longer than 2,000 characters
+      content:
+        application/json:
+          example:
+            message: Invalid input
+            issues:
+              - path: [content]
+                message: "Too small: expected string to have >=1 characters"
+    Unauthorized:
+      description: Missing or invalid JWT token
+      content:
+        application/json:
+          example:
+            message: Unauthorized
+    NotFound:
+      description: Post/comment is missing or the post is not visible to the requester
+    ServerError:
+      description: Unexpected server error
+
+  schemas:
+    CommentAuthor:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: Author's user ID
+          example: 15
+        user_name:
+          type: string
+          description: Author's username
+          example: sajjad
+        display_name:
+          type: string
+          nullable: true
+          description: Author's display name, or null if no display name is set
+          example: Sajjad
+        profile_pic:
+          type: string
+          nullable: true
+          description: |
+            Author's profile picture URL/path, or null if no profile picture is set.
+            The frontend should handle null and provide any fallback avatar.
+
+    Comment:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: Comment ID
+          example: 42
+        content:
+          type: string
+          description: Comment text
+          example: This is a comment
+        created_at:
+          type: string
+          format: date-time
+          description: Comment creation time (ISO 8601)
+          example: "2026-11-19T11:35:39.177Z"
+        author:
+          $ref: "#/components/schemas/CommentAuthor"
+        replyCount:
+          type: integer
+          description: Number of direct replies to this top-level comment
+          example: 0
+        likeCount:
+          type: integer
+          description: Current number of active likes on this comment
+          example: 2
+        isLiked:
+          type: boolean
+          description: Whether the authenticated user has liked this comment
+          example: true
+
+    CreatedComment:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 42
+        content:
+          type: string
+          example: This is a comment
+        created_at:
+          type: string
+          format: date-time
+          example: "2026-11-19T11:35:39.177Z"
+        author:
+          $ref: "#/components/schemas/CommentAuthor"
+        likeCount:
+          type: integer
+          example: 0
+        isLiked:
+          type: boolean
+          example: false
+        totalCount:
+          type: integer
+          description: Updated number of top-level comments on the post
+          example: 1
+
+    CreateCommentRequest:
+      type: object
+      required:
+        - content
+      properties:
+        content:
+          type: string
+          minLength: 1
+          maxLength: 2000
+          description: Trimmed; must not be empty and must be at most 2,000 characters
+          example: This is a comment
+
+    CommentLikeResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        data:
+          type: object
+          properties:
+            likeCount:
+              type: integer
+            isLiked:
+              type: boolean

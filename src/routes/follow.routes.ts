@@ -24,6 +24,8 @@ router.get(
   authMiddleware,
   folowController.getFollowings,
 );
+router.get("/users/followers", authMiddleware, folowController.getFollowers);
+router.get("/users/followings", authMiddleware, folowController.getFollowings);
 router.get(
   "/users/:userId/followersCount",
   authMiddleware,

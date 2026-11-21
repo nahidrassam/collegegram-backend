@@ -1,8 +1,13 @@
 import type { NextFunction, Request, Response } from "express";
 import { LikeRepository } from "../repositories/like.repository";
 import { LikeService } from "../services/like.service";
+import { NotificationsRepository } from "../repositories/notification.repository";
+import { NotificationsService } from "../services/notifications.service";
 
-const likeService = new LikeService(new LikeRepository());
+const likeService = new LikeService(
+  new LikeRepository(),
+  new NotificationsService(new NotificationsRepository()),
+);
 
 type LikeablePost = {
   id: number;

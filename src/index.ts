@@ -1,3 +1,4 @@
+
 import express, {
   type Express,
   type NextFunction,
@@ -15,10 +16,10 @@ import { AppError } from "./utils/AppError";
 import PostRouter from "./routes/post.routes";
 import BlockRouter from "./routes/block.routes";
 import CloseFriendRouter from "./routes/close-friend.routes";
-
 import HomeRouter from "./routes/home.routes";
 import path from "node:path";
 import PrivacyRouter from "./routes/privacy.routes";
+import ExploreRouter from "./routes/explore.routes";
 import NotificationsRouter from "./routes/notifications.routes";
 import LikeRouter from "./routes/like.routes";
 import CommentRouter from "./routes/comment.routes";
@@ -40,11 +41,11 @@ function createApp(): Express {
   app.use("/api/close-friends", CloseFriendRouter);
   app.use("/api", FollowRouter);
   app.use("/api", PrivacyRouter);
-  app.use("/uploads", express.static("uploads"));
   app.use("/api", HomeRouter);
   app.use("/api", folloManageRouter);
-  app.use("/api", HomeRouter);
+  app.use("/api/explore", ExploreRouter);
   app.use("/api/notifications", NotificationsRouter);
+  app.use("/api", StoryRouter);
 
   app.get("/test", async (_req, res) => {
     try {
@@ -55,7 +56,6 @@ function createApp(): Express {
     }
   });
 
-  // Error handler must be registered after all routes
   app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
     if (err instanceof AppError)
       return res.status(err.statusCode).json({ message: err.message });
