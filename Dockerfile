@@ -1,6 +1,6 @@
 
 # Stage 1: Build
-FROM node:26-bookworm-slim AS builder
+FROM public.ecr.aws/docker/library/node:26-bookworm-slim AS builder
 
 WORKDIR /app
 
@@ -37,7 +37,7 @@ FROM builder AS production-deps
 RUN npm prune --omit=dev
 
 # Stage 4: Production
-FROM node:26-bookworm-slim AS production
+FROM public.ecr.aws/docker/library/node:26-bookworm-slim AS production
 
 WORKDIR /app
 
