@@ -24,11 +24,11 @@ services:
       start_period: 30s
 
   mailpit:
-    image: axllent/mailpit
+    image: ghcr.io/axllent/mailpit:v1.34.0
+
     restart: unless-stopped
     ports:
-      - "1025:1025"
-      - "8025:8025"
+      - "127.0.0.1:8025:8025"
 
   migration:
     build:
@@ -71,9 +71,7 @@ services:
       SMTP_HOST: mailpit
       SMTP_PORT: 1025
 
-    ports:
-      - "3000:3000"
-
+   
     depends_on:
       migration:
         condition: service_completed_successfully
