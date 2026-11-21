@@ -32,6 +32,42 @@ export class CommentController {
     }
   }
 
+  async listReplies(req: Request, res: Response, next: NextFunction) {
+    try {
+      const { commentId } = commentIdParamsSchema.parse(req.params);
+      const data = await this.commentService.listReplies(
+        commentId,
+        req.user!.userId,
+      );
+      return res.status(200).json({
+        success: true,
+        message: "Replies retrieved successfully",
+        data,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async createReply(req: Request, res: Response, next: NextFunction) {
+    try {
+      const { commentId } = commentIdParamsSchema.parse(req.params);
+      const { content } = createCommentBodySchema.parse(req.body);
+      const data = await this.commentService.createReply(
+        commentId,
+        req.user!.userId,
+        content,
+      );
+      return res.status(201).json({
+        success: true,
+        message: "Reply created successfully",
+        data,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
   async deleteComment(req: Request, res: Response, next: NextFunction) {
     try {
       const { commentId } = commentIdParamsSchema.parse(req.params);
