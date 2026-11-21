@@ -1,6 +1,7 @@
 import multer from "multer";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
+import { mkdir } from "node:fs";
 
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
@@ -70,7 +71,15 @@ export const profileUpload = multer({
 
 const storyStorage = multer.diskStorage({
   destination: (req, file, cb) => {
-    cb(null, path.join(process.cwd(), "uploads", "stories"));
+    const destination = path.join(process.cwd(), "uploads", "stories");
+
+    mkdir(destination, { recursive: true }, (error) => {
+      if (error) {
+        return cb(error, destination);
+      }
+
+      cb(null, destination);
+    });
   },
 
   filename: (req, file, cb) => {
@@ -85,24 +94,17 @@ export const storyUpload = multer({
   storage: storyStorage,
 
   limits: {
-    fileSize: 20 * 1024 * 1024,
+    fileSize: 5 * 1024 * 1024,
     files: 1,
   },
 
   fileFilter: (req, file, cb) => {
-    const allowedTypes = [
-      "image/jpeg",
-      "image/png",
-      "image/webp",
-      "video/mp4",
-      "video/webm",
-      "video/quicktime",
-    ];
+    const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
 
     if (allowedTypes.includes(file.mimetype)) {
       cb(null, true);
     } else {
-      cb(new Error("Only JPEG, PNG, WebP images and MP4, WebM, MOV videos are allowed"));
+      cb(new Error("Only JPEG, PNG and WebP images are allowed"));
     }
   },
 });
