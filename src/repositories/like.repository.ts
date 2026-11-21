@@ -1,3 +1,4 @@
+import { Prisma } from "../generated/prisma/client";
 import { prisma } from "../lib/prisma";
 
 export type PostLikeState = {
@@ -6,24 +7,33 @@ export type PostLikeState = {
 };
 
 export class LikeRepository {
-  async addPostLike(userId: number, postId: number): Promise<PostLikeState> {
-    await prisma.like.upsert({
-      where: {
-        user_id_post_id: { user_id: userId, post_id: postId },
-      },
-      create: { user_id: userId, post_id: postId },
-      update: {},
+  async addPostLike(
+    userId: number,
+    postId: number,
+    db: Prisma.TransactionClient,
+  ): Promise<{ state: PostLikeState; created: boolean }> {
+    const { count } = await db.like.createMany({
+      data: [{ user_id: userId, post_id: postId }],
+      skipDuplicates: true,
     });
 
-    return this.getPostLikeState(userId, postId);
+    const state = await this.getPostLikeState(userId, postId, db);
+    return { state, created: count > 0 };
   }
 
   async removePostLike(userId: number, postId: number): Promise<PostLikeState> {
-    await prisma.like.deleteMany({
-      where: { user_id: userId, post_id: postId },
+    return prisma.$transaction(async (tx) => {
+      await tx.like.deleteMany({ where: { user_id: userId, post_id: postId } });
+      return this.getPostLikeState(userId, postId, tx);
     });
+  }
 
-    return this.getPostLikeState(userId, postId);
+  async postOwnerId(postId: number): Promise<number | null> {
+    const post = await prisma.post.findUnique({
+      where: { id: postId },
+      select: { user_id: true },
+    });
+    return post?.user_id ?? null;
   }
 
   async postExists(postId: number): Promise<boolean> {
@@ -67,10 +77,11 @@ export class LikeRepository {
   private async getPostLikeState(
     userId: number,
     postId: number,
+    db: Prisma.TransactionClient,
   ): Promise<PostLikeState> {
     const [likeCount, isLiked] = await Promise.all([
-      prisma.like.count({ where: { post_id: postId } }),
-      prisma.like.findUnique({
+      db.like.count({ where: { post_id: postId } }),
+      db.like.findUnique({
         where: {
           user_id_post_id: { user_id: userId, post_id: postId },
         },
