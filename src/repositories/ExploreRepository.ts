@@ -1,4 +1,3 @@
-
 import { prisma } from "../lib/prisma";
 import type {
   ExploreCursor,
@@ -177,6 +176,7 @@ export class ExploreRepository {
         ...post,
         likeCount: _count.likes,
         isLiked: likes.length > 0,
+        isSaved: false,
       })),
       hasMore: posts.length > limit,
     };
@@ -347,9 +347,7 @@ export class ExploreRepository {
     };
   }
 
-  async getHashtagById(
-    hashtagId: number,
-  ): Promise<ExploreHashtag | null> {
+  async getHashtagById(hashtagId: number): Promise<ExploreHashtag | null> {
     return prisma.hashtag.findUnique({
       where: {
         id: hashtagId,
@@ -516,6 +514,7 @@ export class ExploreRepository {
         ...post,
         likeCount: _count.likes,
         isLiked: likes.length > 0,
+        isSaved: false,
       })),
       hasMore: posts.length > limit,
     };
