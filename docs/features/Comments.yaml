@@ -19,7 +19,9 @@ info:
     - Update the displayed like state/count from the response `data` fields.
     - Use `totalCount` to update the post's comment count.
     - `profile_pic` and `display_name` may be null; handle those values in the UI.
-    - No reply creation or reply-list endpoint is included in this contract; `replyCount` is informational.
+    - Replies can be listed and created at `/api/comments/{commentId}/replies`.
+    - Reply lists are returned in full, ordered oldest first, without pagination.
+    - A reply notification is sent to the author of the comment being replied to.
 
 servers:
   - url: http://localhost:3000
@@ -119,6 +121,75 @@ paths:
                     example: Comment created successfully
                   data:
                     $ref: "#/components/schemas/CreatedComment"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: Comments are disabled for the post
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /api/comments/{commentId}/replies:
+    get:
+      summary: List direct replies to a comment
+      description: |
+        Returns all direct replies to the specified comment in chronological
+        order (oldest first). The parent comment's post must be visible to the
+        authenticated user. The response includes the reply list and its count.
+      parameters:
+        - $ref: "#/components/parameters/CommentId"
+      responses:
+        "200":
+          description: Replies retrieved successfully
+          content:
+            application/json:
+              example:
+                success: true
+                message: Replies retrieved successfully
+                data:
+                  replies: []
+                  totalCount: 0
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+    post:
+      summary: Reply to a comment
+      description: |
+        Creates a direct reply under the specified comment. The reply author is
+        taken from the JWT. The parent comment's post must be visible and must
+        allow comments. A COMMENT notification is sent to the parent comment's
+        author, subject to the notification block and self-notification rules.
+      parameters:
+        - $ref: "#/components/parameters/CommentId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCommentRequest"
+      responses:
+        "201":
+          description: Reply created successfully
+          content:
+            application/json:
+              example:
+                success: true
+                message: Reply created successfully
+                data:
+                  id: 43
+                  content: Thanks for your comment
+                  likeCount: 0
+                  isLiked: false
+                  replyCount: 1
         "400":
           $ref: "#/components/responses/ValidationError"
         "401":

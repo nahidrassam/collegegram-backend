@@ -181,7 +181,7 @@ export class PostRepository {
   //find post by id
   async findPostById(postId: number, userId: number) {
     const post = await prisma.post.findFirst({
-      where: { id: postId, user_id: userId },
+      where: { id: postId },
       include: {
         _count: {
           select: {
@@ -203,6 +203,37 @@ export class PostRepository {
             hashtag: true,
           },
         },
+        user: {
+          select: {
+            id: true,
+            user_name: true,
+            is_private: true,
+            profile: {
+              select: {
+                display_name: true,
+                profile_pic: true,
+              },
+            },
+            blocking: {
+              where: { blockedId: userId },
+              select: { blockerId: true },
+              take: 1,
+            },
+            blockedBy: {
+              where: { blockerId: userId },
+              select: { blockedId: true },
+              take: 1,
+            },
+            followers: {
+              where: { followerId: userId, status: "ACCEPTED" },
+              select: {
+                followerId: true,
+                closeFriend: { select: { friendId: true } },
+              },
+              take: 1,
+            },
+          },
+        },
       },
     });
 
@@ -210,9 +241,33 @@ export class PostRepository {
       return null;
     }
 
-    const { _count, likes, ...postData } = post;
+    const isOwner = post.user_id === userId;
+    const isBlocked =
+      post.user.blocking.length > 0 || post.user.blockedBy.length > 0;
+    const canSeePrivateAccount =
+      !post.user.is_private || post.user.followers.length > 0;
+    const isCloseFriend = post.user.followers.some(
+      (follow) => follow.closeFriend !== null,
+    );
+
+    if (
+      !isOwner &&
+      (isBlocked ||
+        !canSeePrivateAccount ||
+        (post.is_close_friends && !isCloseFriend))
+    ) {
+      return null;
+    }
+
+    const { _count, likes, user, ...postData } = post;
     return {
       ...postData,
+      author: {
+        id: user.id,
+        user_name: user.user_name,
+        display_name: user.profile?.display_name ?? null,
+        profile_pic: user.profile?.profile_pic ?? null,
+      },
       likeCount: _count.likes,
       isLiked: likes.length > 0,
     };

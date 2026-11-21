@@ -1,3 +1,4 @@
+import { Prisma } from "../generated/prisma/client";
 import { prisma } from "../lib/prisma";
 
 export type CommentLikeState = {
@@ -80,9 +81,56 @@ export class CommentRepository {
     return { comments: data, totalCount };
   }
 
-  async createComment(postId: number, userId: number, content: string) {
-    return prisma.comment.create({
-      data: { post_id: postId, user_id: userId, content },
+  async listReplies(parentCommentId: number, viewerId: number) {
+    const replies = await prisma.comment.findMany({
+      where: { parent_id: parentCommentId },
+      orderBy: [{ created_at: "asc" }, { id: "asc" }],
+      select: {
+        id: true,
+        content: true,
+        created_at: true,
+        user: {
+          select: {
+            id: true,
+            user_name: true,
+            profile: { select: { display_name: true, profile_pic: true } },
+          },
+        },
+        _count: { select: { replies: true } },
+      },
+    });
+
+    const data = await Promise.all(
+      replies.map(async ({ user, _count, ...reply }) => ({
+        ...reply,
+        author: {
+          id: user.id,
+          user_name: user.user_name,
+          display_name: user.profile?.display_name ?? null,
+          profile_pic: user.profile?.profile_pic ?? null,
+        },
+        replyCount: _count.replies,
+        ...(await this.getCommentLikeState(viewerId, reply.id)),
+      })),
+    );
+
+    return { replies: data, totalCount: data.length };
+  }
+
+  async createComment(
+    postId: number,
+    userId: number,
+    content: string,
+    db: Prisma.TransactionClient,
+    parentId: number | null = null,
+  ) {
+    return db.comment.create({
+      data: {
+        post_id: postId,
+        user_id: userId,
+        content,
+        parent_id: parentId,
+      },
       select: {
         id: true,
         content: true,
@@ -111,6 +159,10 @@ export class CommentRepository {
 
   async countComments(postId: number): Promise<number> {
     return prisma.comment.count({ where: { post_id: postId, parent_id: null } });
+  }
+
+  async countReplies(parentCommentId: number): Promise<number> {
+    return prisma.comment.count({ where: { parent_id: parentCommentId } });
   }
 
   async addCommentLike(userId: number, commentId: number): Promise<CommentLikeState> {

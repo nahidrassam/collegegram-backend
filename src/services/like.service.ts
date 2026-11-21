@@ -1,16 +1,38 @@
 import { LikeRepository, type PostLikeState } from "../repositories/like.repository";
 import { AppError } from "../utils/AppError";
+import { prisma } from "../lib/prisma";
+import { NotificationsService } from "./notifications.service";
 
 export class LikeService {
-  constructor(private readonly likeRepository: LikeRepository) {}
+  constructor(
+    private readonly likeRepository: LikeRepository,
+    private readonly notificationsService: NotificationsService,
+  ) {}
 
   async likePost(userId: number, postId: number): Promise<PostLikeState> {
-    await this.ensurePostExists(postId);
-    return this.likeRepository.addPostLike(userId, postId);
+    const recipientId = await this.likeRepository.postOwnerId(postId);
+    if (recipientId === null) throw new AppError("Post not found", 404);
+
+    return prisma.$transaction(async (tx) => {
+      const { state, created } = await this.likeRepository.addPostLike(
+        userId,
+        postId,
+        tx,
+      );
+      if (created) {
+        await this.notificationsService.createNotification(
+          { recipientId, actorId: userId, type: "LIKE", postId },
+          tx,
+        );
+      }
+      return state;
+    });
   }
 
   async unlikePost(userId: number, postId: number): Promise<PostLikeState> {
-    await this.ensurePostExists(postId);
+    if ((await this.likeRepository.postOwnerId(postId)) === null) {
+      throw new AppError("Post not found", 404);
+    }
     return this.likeRepository.removePostLike(userId, postId);
   }
 
@@ -29,10 +51,4 @@ export class LikeService {
     }));
   }
 
-  private async ensurePostExists(postId: number): Promise<void> {
-    const exists = await this.likeRepository.postExists(postId);
-    if (!exists) {
-      throw new AppError("Post not found", 404);
-    }
-  }
 }
