@@ -1,0 +1,22 @@
+stages:
+  - deploy
+
+deploy:
+  stage: deploy
+  tags:
+    - collegegram
+
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+
+  script:
+    - cd /home/arghavan/projects/back-end-service
+    - git fetch origin main
+    - git reset --hard origin/main
+
+    - cd /home/arghavan/projects/frontend
+    - git fetch origin main
+    - git reset --hard origin/main
+
+    - cd /home/arghavan/projects/back-end-service
+    - docker compose up -d --build
