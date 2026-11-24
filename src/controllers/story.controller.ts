@@ -4,6 +4,7 @@ import { removeFile } from "../utils/removeFile";
 import {
   createStorySchema,
   storyIdSchema,
+  storyLikersQuerySchema,
   storyUserIdParamSchema,
 } from "../schemas/story.schema";
 
@@ -116,6 +117,76 @@ export class StoryController {
         success: true,
         message: "Story retrieved successfully",
         data: story,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  // PUT /stories/:storyId/like
+  async likeStory(req: Request, res: Response, next: NextFunction) {
+    try {
+      const { storyId } = storyIdSchema.parse(req.params);
+      const data = await this.storyService.likeStory(storyId, req.user!.userId);
+
+      return res.status(200).json({
+        success: true,
+        message: "Story liked successfully",
+        data,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  // DELETE /stories/:storyId/like
+  async unlikeStory(req: Request, res: Response, next: NextFunction) {
+    try {
+      const { storyId } = storyIdSchema.parse(req.params);
+      const data = await this.storyService.unlikeStory(storyId, req.user!.userId);
+
+      return res.status(200).json({
+        success: true,
+        message: "Story unliked successfully",
+        data,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  // GET /stories/:storyId/like
+  async getStoryLikeStatus(req: Request, res: Response, next: NextFunction) {
+    try {
+      const { storyId } = storyIdSchema.parse(req.params);
+      const data = await this.storyService.getStoryLikeStatus(storyId, req.user!.userId);
+
+      return res.status(200).json({
+        success: true,
+        message: "Story like status retrieved successfully",
+        data,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  // GET /stories/:storyId/likes (owner only)
+  async getStoryLikers(req: Request, res: Response, next: NextFunction) {
+    try {
+      const { storyId } = storyIdSchema.parse(req.params);
+      const { page, limit } = storyLikersQuerySchema.parse(req.query);
+      const data = await this.storyService.getStoryLikers(
+        storyId,
+        req.user!.userId,
+        page,
+        limit,
+      );
+
+      return res.status(200).json({
+        success: true,
+        message: "Story likers retrieved successfully",
+        data,
       });
     } catch (error) {
       next(error);

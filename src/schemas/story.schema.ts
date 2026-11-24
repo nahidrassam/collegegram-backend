@@ -26,3 +26,9 @@ export const storyIdSchema = z.object({
 export const storyUserIdParamSchema = z.object({
   userId: z.coerce.number().int().min(1),
 });
+
+// pagination for the users who liked a story
+export const storyLikersQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+});

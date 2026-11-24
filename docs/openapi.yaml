@@ -9,7 +9,26 @@ servers:
 
 paths:
   /api/posts/{postId}/like:
-    $ref: "./features/likes.yaml"
+    $ref: "./features/Likes.yaml"
+
+  /api/stories:
+    $ref: "./features/Stories.yaml#/paths/~1api~1stories"
+  /api/stories/me:
+    $ref: "./features/Stories.yaml#/paths/~1api~1stories~1me"
+  /api/stories/feed:
+    $ref: "./features/Stories.yaml#/paths/~1api~1stories~1feed"
+  /api/stories/user/{userId}:
+    $ref: "./features/Stories.yaml#/paths/~1api~1stories~1user~1{userId}"
+  /api/stories/{storyId}:
+    $ref: "./features/Stories.yaml#/paths/~1api~1stories~1{storyId}"
+  /api/stories/{storyId}/like:
+    $ref: "./features/Stories.yaml#/paths/~1api~1stories~1{storyId}~1like"
+  /api/stories/{storyId}/likes:
+    $ref: "./features/Stories.yaml#/paths/~1api~1stories~1{storyId}~1likes"
+  /api/stories/{storyId}/view:
+    $ref: "./features/Stories.yaml#/paths/~1api~1stories~1{storyId}~1view"
+  /api/stories/{storyId}/viewers:
+    $ref: "./features/Stories.yaml#/paths/~1api~1stories~1{storyId}~1viewers"
 
 components:
   securitySchemes:

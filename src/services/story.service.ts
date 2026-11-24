@@ -29,7 +29,8 @@ type StoryRow = {
   expires_at: Date;
   user?: StoryAuthorRow;
   views: { user_id: number }[];
-  _count: { views: number };
+  likes: { user_id: number }[];
+  _count: { views: number; likes: number };
 };
 
 function toAuthor(user: StoryAuthorRow): StoryAuthor {
@@ -52,6 +53,8 @@ function toListItem(story: StoryRow): StoryListItem {
     expiresAt: story.expires_at,
     viewersCount: story._count.views,
     isViewed: story.views.length > 0,
+    likeCount: story._count.likes,
+    isLiked: story.likes.length > 0,
   };
 }
 
@@ -81,6 +84,8 @@ export class StoryService {
         expiresAt: story.expires_at,
         viewersCount: 0,
         isViewed: false,
+        likeCount: 0,
+        isLiked: false,
       };
     } catch (error) {
       if (uploadedFilePath) {
@@ -151,7 +156,7 @@ export class StoryService {
   }
 
   async getStory(storyId: number, viewerId: number) {
-    const story = await this.storyRepo.findStoryById(storyId);
+    const story = await this.storyRepo.findStoryById(storyId, viewerId);
     if (!story || story.expires_at <= new Date()) {
       throw new AppError("Story not found", 404);
     }
@@ -177,8 +182,57 @@ export class StoryService {
       expiresAt: story.expires_at,
       viewersCount: story._count.views,
       isViewed,
+      likeCount: story._count.likes,
+      isLiked: story.likes.length > 0,
       author: toAuthor(story.user),
     };
+  }
+
+  async likeStory(storyId: number, userId: number) {
+    const story = await this.storyRepo.findStoryById(storyId);
+    if (!story || story.expires_at <= new Date()) {
+      throw new AppError("Story not found", 404);
+    }
+
+    await this.assertViewable(story, userId);
+    return this.storyRepo.addStoryLike(userId, storyId);
+  }
+
+  async unlikeStory(storyId: number, userId: number) {
+    const story = await this.storyRepo.findStoryById(storyId);
+    if (!story || story.expires_at <= new Date()) {
+      throw new AppError("Story not found", 404);
+    }
+
+    await this.assertViewable(story, userId);
+    return this.storyRepo.removeStoryLike(userId, storyId);
+  }
+
+  async getStoryLikeStatus(storyId: number, viewerId: number) {
+    const story = await this.storyRepo.findStoryById(storyId);
+    if (!story || story.expires_at <= new Date()) {
+      throw new AppError("Story not found", 404);
+    }
+
+    await this.assertViewable(story, viewerId);
+    return this.storyRepo.getStoryLikeStatus(viewerId, storyId);
+  }
+
+  async getStoryLikers(storyId: number, ownerId: number, page: number, limit: number) {
+    const story = await this.storyRepo.findStoryById(storyId);
+    if (!story) {
+      throw new AppError("Story not found", 404);
+    }
+    if (story.user_id !== ownerId) {
+      throw new AppError("You are not the owner of this story", 403);
+    }
+
+    const result = await this.storyRepo.findStoryLikers(
+      storyId,
+      (page - 1) * limit,
+      limit,
+    );
+    return { ...result, page, limit };
   }
 
   async recordView(storyId: number, viewerId: number) {

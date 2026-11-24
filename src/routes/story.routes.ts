@@ -47,6 +47,28 @@ router.get(
   storyController.getStory.bind(storyController),
 );
 
+// Like or unlike a story
+router.put(
+  "/stories/:storyId/like",
+  authMiddleware,
+  storyController.likeStory.bind(storyController),
+);
+router.delete(
+  "/stories/:storyId/like",
+  authMiddleware,
+  storyController.unlikeStory.bind(storyController),
+);
+router.get(
+  "/stories/:storyId/like",
+  authMiddleware,
+  storyController.getStoryLikeStatus.bind(storyController),
+);
+router.get(
+  "/stories/:storyId/likes",
+  authMiddleware,
+  storyController.getStoryLikers.bind(storyController),
+);
+
 // Record a view on a story
 router.post(
   "/stories/:storyId/view",
