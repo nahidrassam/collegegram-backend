@@ -3,6 +3,9 @@ import { Router } from "express";
 import { ExploreRepository } from "../repositories/ExploreRepository";
 import { ExploreService } from "../services/explore.service";
 import { ExploreController } from "../controllers/explore.controller";
+import { SearchHistoryRepository } from "../repositories/SearchHistoryRepository";
+import { SearchHistoryService } from "../services/SearchHistoryService";
+import { searchHistoryController } from "../controllers/searchHistory.controller";
 import { authMiddleware } from "../middlewares/auth-validation.middleware";
 import {
   validateExplorePosts,
@@ -12,7 +15,16 @@ import {
 const router = Router();
 
 const exploreRepository = new ExploreRepository();
-const exploreService = new ExploreService(exploreRepository);
+const searchHistoryRepository = new SearchHistoryRepository();
+const searchHistoryService = new SearchHistoryService(
+  searchHistoryRepository,
+);
+
+const exploreService = new ExploreService(
+  exploreRepository,
+  searchHistoryService,
+);
+
 const exploreController = new ExploreController(exploreService);
 
 router.get(
@@ -27,6 +39,24 @@ router.get(
   authMiddleware,
   validateHashtagPosts,
   exploreController.getHashtagPosts.bind(exploreController),
+);
+
+router.get(
+  "/history",
+  authMiddleware,
+  searchHistoryController.getHistory.bind(searchHistoryController),
+);
+
+router.delete(
+  "/history",
+  authMiddleware,
+  searchHistoryController.clearHistory.bind(searchHistoryController),
+);
+
+router.delete(
+  "/history/:id",
+  authMiddleware,
+  searchHistoryController.deleteHistoryItem.bind(searchHistoryController),
 );
 
 export default router;

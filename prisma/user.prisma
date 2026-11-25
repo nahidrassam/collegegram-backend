@@ -21,6 +21,7 @@ model client {
   comments   Comment[]
   commentLikes CommentLike[]
   savedPosts SavedPost[]
+  searchHistory SearchHistory[]
 
   stories    Story[]
   storyViews StoryView[]

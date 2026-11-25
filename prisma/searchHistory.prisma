@@ -1,0 +1,13 @@
+model SearchHistory {
+  id         Int               @id @default(autoincrement())
+  client_id  Int
+  query      String            @db.VarChar(100)
+  type       ExploreSearchType
+  created_at DateTime          @default(now())
+  updated_at DateTime          @default(now()) @updatedAt
+
+  client client @relation(fields: [client_id], references: [id], onDelete: Cascade)
+
+  @@unique([client_id, type, query])
+  @@index([client_id, updated_at])
+}
