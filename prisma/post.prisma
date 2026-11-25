@@ -15,6 +15,7 @@ model Post {
   comments      Comment[]
   savedBy       SavedPost[]
   notifications Notification[]
+  sharedMessages Message[]
 
   @@index([user_id, created_at])
 }
