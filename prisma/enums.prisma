@@ -17,3 +17,10 @@ enum NotificationType {
   FOLLOW_ACCEPTED
   MENTION
 }
+
+enum MessageType {
+  TEXT
+  IMAGE
+  STORY_REPLY
+  POST
+}

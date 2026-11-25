@@ -11,6 +11,7 @@ model Story {
   user          client         @relation(fields: [user_id], references: [id], onDelete: Cascade)
   views         StoryView[]
   notifications Notification[]
+  replyMessages Message[]
 
   @@index([user_id, created_at])
   @@index([expires_at])

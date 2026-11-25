@@ -27,6 +27,10 @@ model client {
 
   notificationsReceived Notification[] @relation("NotificationRecipient")
   notificationsSent     Notification[] @relation("NotificationActor")
+
+  conversationsAsLow  Conversation[] @relation("ConversationUserLow")
+  conversationsAsHigh Conversation[] @relation("ConversationUserHigh")
+  sentMessages        Message[]      @relation("MessageSender")
 }
 
 model Profile {
