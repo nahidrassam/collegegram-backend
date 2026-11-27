@@ -1,5 +1,23 @@
 import { prisma } from "../lib/prisma";
 
+type FollowListUserKey = "follower" | "following";
+
+function addRequesterBlockState<
+  T extends Record<K, { blockedBy: { blockerId: number }[] }>,
+  K extends FollowListUserKey,
+>(rows: T[], userKey: K) {
+  return rows.map((row) => {
+    const { blockedBy, ...user } = row[userKey];
+    return {
+      ...row,
+      [userKey]: {
+        ...user,
+        isBlockedByRequester: blockedBy.length > 0,
+      },
+    };
+  });
+}
+
 export class FollowRepository {
   async isFollowing(requesterId: number, targetUserId: number) {
     return prisma.follow.findFirst({
@@ -33,7 +51,10 @@ export class FollowRepository {
       where: {
         followingId: targetUserId,
         status: "ACCEPTED",
-        follower: { followers: { some: { followerId: requesterId } } },
+        follower: {
+          followers: { some: { followerId: requesterId } },
+          blocking: { none: { blockedId: requesterId } },
+        },
       },
       orderBy: {
         created_at: "desc",
@@ -50,6 +71,11 @@ export class FollowRepository {
                 bio: true,
               },
             },
+            blockedBy: {
+              where: { blockerId: requesterId },
+              select: { blockerId: true },
+              take: 1,
+            },
           },
         },
       },
@@ -59,11 +85,10 @@ export class FollowRepository {
         where: {
           followingId: targetUserId,
           status: "ACCEPTED",
-          follower: {
-            followers: {
-              none: { followerId: requesterId },
-            },
-          },
+        follower: {
+          followers: { none: { followerId: requesterId } },
+          blocking: { none: { blockedId: requesterId } },
+        },
         },
         orderBy: {
           created_at: "desc",
@@ -80,14 +105,25 @@ export class FollowRepository {
                   bio: true,
                 },
               },
+              blockedBy: {
+                where: { blockerId: requesterId },
+                select: { blockerId: true },
+                take: 1,
+              },
             },
           },
         },
       },
     );
     return {
-      followersWhichFollowByRequestedUser,
-      followersWhichNotFollowByRequestedUser,
+      followersWhichFollowByRequestedUser: addRequesterBlockState(
+        followersWhichFollowByRequestedUser,
+        "follower",
+      ),
+      followersWhichNotFollowByRequestedUser: addRequesterBlockState(
+        followersWhichNotFollowByRequestedUser,
+        "follower",
+      ),
     };
   }
 
@@ -96,7 +132,10 @@ export class FollowRepository {
       where: {
         followerId: targetUserId,
         status: "ACCEPTED",
-        following: { followers: { some: { followerId: requesterId } } },
+        following: {
+          followers: { some: { followerId: requesterId } },
+          blocking: { none: { blockedId: requesterId } },
+        },
       },
       orderBy: {
         created_at: "desc",
@@ -113,6 +152,11 @@ export class FollowRepository {
                 bio: true,
               },
             },
+            blockedBy: {
+              where: { blockerId: requesterId },
+              select: { blockerId: true },
+              take: 1,
+            },
           },
         },
       },
@@ -126,6 +170,7 @@ export class FollowRepository {
             followers: {
               none: { followerId: requesterId },
             },
+            blocking: { none: { blockedId: requesterId } },
           },
         },
         orderBy: {
@@ -143,14 +188,25 @@ export class FollowRepository {
                   bio: true,
                 },
               },
+              blockedBy: {
+                where: { blockerId: requesterId },
+                select: { blockerId: true },
+                take: 1,
+              },
             },
           },
         },
       });
 
     return {
-      followingsWhichFollowByRequestedUser,
-      followingsWhichNotFollowByRequestedUser,
+      followingsWhichFollowByRequestedUser: addRequesterBlockState(
+        followingsWhichFollowByRequestedUser,
+        "following",
+      ),
+      followingsWhichNotFollowByRequestedUser: addRequesterBlockState(
+        followingsWhichNotFollowByRequestedUser,
+        "following",
+      ),
     };
   }
 }
