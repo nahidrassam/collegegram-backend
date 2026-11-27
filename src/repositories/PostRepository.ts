@@ -193,6 +193,11 @@ export class PostRepository {
           select: { user_id: true },
           take: 1,
         },
+        savedBy: {
+          where: { user_id: userId },
+          select: { user_id: true },
+          take: 1,
+        },
         media: {
           orderBy: {
             position: "asc",
@@ -259,7 +264,7 @@ export class PostRepository {
       return null;
     }
 
-    const { _count, likes, user, ...postData } = post;
+    const { _count, likes, savedBy, user, ...postData } = post;
     return {
       ...postData,
       author: {
@@ -270,6 +275,7 @@ export class PostRepository {
       },
       likeCount: _count.likes,
       isLiked: likes.length > 0,
+      isSaved: savedBy.length > 0,
     };
   }
 
