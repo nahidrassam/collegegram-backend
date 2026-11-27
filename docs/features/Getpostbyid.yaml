@@ -124,6 +124,10 @@ components:
         comments_disabled:
           type: boolean
           example: false
+        isSaved:
+          type: boolean
+          description: Whether the authenticated user has saved this post
+          example: false
         created_at:
           type: string
           format: date-time
