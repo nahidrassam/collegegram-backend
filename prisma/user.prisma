@@ -18,6 +18,7 @@ model client {
   blockedBy Block[] @relation("Blocked")
 
   likes      Like[]
+  storyLikes StoryLike[]
   comments   Comment[]
   commentLikes CommentLike[]
   savedPosts SavedPost[]
