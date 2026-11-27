@@ -21,6 +21,7 @@ export type HomeFeedPost = {
   likeCount: number;
   isLiked: boolean;
   isSaved: boolean;
+  is_close_friends: boolean;
   user: {
     id: number;
     user_name: string;

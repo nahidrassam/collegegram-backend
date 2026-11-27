@@ -74,6 +74,10 @@ paths:
                         - id: 12
                           caption: My first post
                           created_at: "2026-11-06T13:26:42.079Z"
+                          likeCount: 12
+                          isLiked: false
+                          isSaved: false
+                          is_close_friends: false
                           user:
                             id: 7
                             user_name: niki
@@ -221,6 +225,19 @@ components:
         caption:
           type: string
           example: My first post
+        likeCount:
+          type: integer
+          example: 12
+        isLiked:
+          type: boolean
+          example: false
+        isSaved:
+          type: boolean
+          example: false
+        is_close_friends:
+          type: boolean
+          description: Whether this post is restricted to Close Friends
+          example: false
         created_at:
           type: string
           format: date-time
