@@ -12,6 +12,7 @@ model Story {
   views         StoryView[]
   likes         StoryLike[]
   notifications Notification[]
+  replyMessages Message[]
 
   @@index([user_id, created_at])
   @@index([expires_at])

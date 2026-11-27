@@ -1,0 +1,142 @@
+openapi: 3.0.3
+
+info:
+  title: Share Post API
+  version: 1.0.0
+  description: |
+    Sends an existing post as a separate message to selected recipients.
+    The sender ID is taken from the authenticated user's JWT.
+
+    Rules:
+    - The post must exist and be visible to the sender under the current post visibility rules.
+    - The sender and recipient must already have a one-to-one conversation.
+    - Close Friends posts cannot be shared with anyone.
+    - For a private post owner's account, the recipient must be an accepted follower of the owner.
+    - If either user has blocked the other, the post is not sent to that recipient.
+    - Invalid recipients are skipped individually; eligible recipients are still processed.
+    - A post deleted before processing is not sent.
+
+servers:
+  - url: http://localhost:3000
+
+security:
+  - bearerAuth: []
+
+paths:
+  /api/posts/share:
+    post:
+      summary: Share a post with recipients
+      security:
+        - bearerAuth: []
+      description: |
+        Creates one POST message in each eligible recipient's existing
+        one-to-one conversation with the sender. This endpoint does not create
+        conversations or group conversations.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - postId
+                - recipientIds
+              properties:
+                postId:
+                  type: integer
+                  minimum: 1
+                  description: ID of the post to share
+                  example: 42
+                recipientIds:
+                  type: array
+                  minItems: 1
+                  maxItems: 50
+                  uniqueItems: true
+                  description: IDs of individual recipients
+                  items:
+                    type: integer
+                    minimum: 1
+                  example: [12, 25]
+            example:
+              postId: 42
+              recipientIds: [12, 25]
+      responses:
+        "200":
+          description: Each recipient was processed independently.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: Post sharing processed
+                  data:
+                    type: object
+                    properties:
+                      postId:
+                        type: integer
+                        example: 42
+                      results:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/RecipientShareResult"
+              example:
+                success: true
+                message: Post sharing processed
+                data:
+                  postId: 42
+                  results:
+                    - recipientId: 12
+                      sent: true
+                      messageId: 301
+                    - recipientId: 25
+                      sent: false
+                      reason: BLOCKED
+        "400":
+          description: Invalid request body, such as an empty recipient list, invalid IDs, duplicates, or more than 50 recipients.
+        "401":
+          description: Missing or invalid JWT token
+        "404":
+          description: Post does not exist or is unavailable to the sender
+        "403":
+          description: Close Friends posts cannot be shared
+        "500":
+          description: Internal server error
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    RecipientShareResult:
+      type: object
+      required:
+        - recipientId
+        - sent
+      properties:
+        recipientId:
+          type: integer
+          example: 12
+        sent:
+          type: boolean
+          example: false
+        messageId:
+          type: integer
+          description: Present when the message was created successfully
+          example: 301
+        reason:
+          type: string
+          description: Present when the recipient did not receive the post
+          enum:
+            - SELF
+            - NO_CONVERSATION
+            - NO_ACCESS
+            - BLOCKED
+          example: BLOCKED

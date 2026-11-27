@@ -8,6 +8,8 @@ servers:
   - url: http://localhost:3000
 
 paths:
+  /api/posts/share:
+    $ref: "./features/SharePost.yaml#/paths/~1api~1posts~1share"
   /api/posts/{postId}/like:
     $ref: "./features/Likes.yaml"
 
