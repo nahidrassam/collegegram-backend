@@ -164,6 +164,52 @@ export class StoryRepository {
     return this.getStoryLikeState(userId, storyId);
   }
 
+  // create a STORY_REPLY message in the conversation between the replier and
+  // the story owner. The conversation is created on demand, mirroring the
+  // direct-messaging behaviour.
+  async createStoryReply(
+    senderId: number,
+    ownerId: number,
+    storyId: number,
+    text: string,
+  ) {
+    const user_low_id = Math.min(senderId, ownerId);
+    const user_high_id = Math.max(senderId, ownerId);
+
+    return prisma.$transaction(async (tx) => {
+      const conversation = await tx.conversation.upsert({
+        where: {
+          user_low_id_user_high_id: { user_low_id, user_high_id },
+        },
+        create: { user_low_id, user_high_id },
+        update: { updated_at: new Date() },
+        select: { id: true },
+      });
+
+      const message = await tx.message.create({
+        data: {
+          conversation_id: conversation.id,
+          sender_id: senderId,
+          type: "STORY_REPLY",
+          text,
+          story_id: storyId,
+          is_sent: true,
+        },
+        select: {
+          id: true,
+          type: true,
+          text: true,
+          story_id: true,
+          sent_at: true,
+          is_sent: true,
+          is_seen: true,
+        },
+      });
+
+      return { conversationId: conversation.id, message };
+    });
+  }
+
   async findStoryLikers(storyId: number, skip: number, take: number) {
     const [countRows, likers] = await Promise.all([
       prisma.$queryRaw<Array<{ totalCount: bigint | number }>>`

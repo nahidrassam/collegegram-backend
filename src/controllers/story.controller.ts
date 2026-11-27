@@ -5,6 +5,7 @@ import {
   createStorySchema,
   storyIdSchema,
   storyLikersQuerySchema,
+  storyReplySchema,
   storyUserIdParamSchema,
 } from "../schemas/story.schema";
 
@@ -117,6 +118,27 @@ export class StoryController {
         success: true,
         message: "Story retrieved successfully",
         data: story,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  // POST /stories/:storyId/reply
+  async replyToStory(req: Request, res: Response, next: NextFunction) {
+    try {
+      const { storyId } = storyIdSchema.parse(req.params);
+      const { text } = storyReplySchema.parse(req.body);
+      const data = await this.storyService.replyToStory(
+        storyId,
+        req.user!.userId,
+        text,
+      );
+
+      return res.status(201).json({
+        success: true,
+        message: "Story reply sent successfully",
+        data,
       });
     } catch (error) {
       next(error);

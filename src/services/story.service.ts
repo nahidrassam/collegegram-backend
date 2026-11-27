@@ -188,6 +188,48 @@ export class StoryService {
     };
   }
 
+  async replyToStory(storyId: number, userId: number, text: string) {
+    const story = await this.storyRepo.findStoryById(storyId);
+    if (!story || story.expires_at <= new Date()) {
+      throw new AppError("Story not found", 404);
+    }
+
+    if (story.user_id === userId) {
+      throw new AppError("You cannot reply to your own story", 400);
+    }
+
+    await this.assertViewable(story, userId);
+
+    const { conversationId, message } = await this.storyRepo.createStoryReply(
+      userId,
+      story.user_id,
+      storyId,
+      text,
+    );
+
+    return {
+      conversationId,
+      message: {
+        id: message.id,
+        type: message.type,
+        text: message.text,
+        storyId: message.story_id,
+        sentAt: message.sent_at,
+        isSent: message.is_sent,
+        isSeen: message.is_seen,
+      },
+      story: {
+        id: story.id,
+        type: story.type,
+        mediaUrl: story.media_url,
+        text: story.text,
+        createdAt: story.created_at,
+        expiresAt: story.expires_at,
+        author: toAuthor(story.user),
+      },
+    };
+  }
+
   async likeStory(storyId: number, userId: number) {
     const story = await this.storyRepo.findStoryById(storyId);
     if (!story || story.expires_at <= new Date()) {

@@ -47,6 +47,13 @@ router.get(
   storyController.getStory.bind(storyController),
 );
 
+// Reply to a story slide (creates a STORY_REPLY direct message)
+router.post(
+  "/stories/:storyId/reply",
+  authMiddleware,
+  storyController.replyToStory.bind(storyController),
+);
+
 // Like or unlike a story
 router.put(
   "/stories/:storyId/like",

@@ -31,6 +31,8 @@ paths:
     $ref: "./features/Stories.yaml#/paths/~1api~1stories~1{storyId}~1view"
   /api/stories/{storyId}/viewers:
     $ref: "./features/Stories.yaml#/paths/~1api~1stories~1{storyId}~1viewers"
+  /api/stories/{storyId}/reply:
+    $ref: "./features/Stories.yaml#/paths/~1api~1stories~1{storyId}~1reply"
 
 components:
   securitySchemes:

@@ -26,7 +26,8 @@ info:
     - `display_name`, `profile_pic`, `mediaUrl`, and `text` may be null; handle those values in the UI.
     - `GET /api/stories/{storyId}` records a view as a side effect when the viewer is not the owner.
     - `isViewed` is always false on the owner's own stories.
-    - Story reply is not part of this contract yet. It will be added after the direct-messaging backend is available.
+    - `POST /api/stories/{storyId}/reply` stores the reply as a `STORY_REPLY` direct message and returns the replied slide in the same response.
+    - The reply message keeps `storyId`. While the story is active, the UI can show the slide next to the message; after the story expires or is deleted, only the reply text remains.
 
 servers:
   - url: http://localhost:3000
@@ -644,6 +645,65 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /api/stories/{storyId}/reply:
+    parameters:
+      - $ref: "#/components/parameters/StoryId"
+    post:
+      tags:
+        - Story Replies
+      summary: Reply to a story slide
+      description: |
+        Creates a `STORY_REPLY` message in the one-to-one conversation with the story owner.
+        The conversation is created if it does not exist yet.
+        Replying to an expired or inaccessible story returns 404. Replying to your own story returns 400.
+        The response includes the replied slide so the UI can render it immediately and show a
+        confirmation such as "Your reply was sent to <owner>".
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - text
+              properties:
+                text:
+                  type: string
+                  minLength: 1
+                  maxLength: 5000
+                  example: Nice story!
+      responses:
+        "201":
+          description: Story reply sent successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StoryReplyResponse"
+        "400":
+          description: Invalid story id, empty reply, or the caller owns the story
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationError"
+        "401":
+          description: Missing or invalid JWT
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Story not found, expired, or not visible to the caller
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
 components:
   securitySchemes:
     bearerAuth:
@@ -871,6 +931,95 @@ components:
         viewedAt:
           type: string
           format: date-time
+
+    StoryReplyMessage:
+      type: object
+      required:
+        - id
+        - type
+        - text
+        - storyId
+        - sentAt
+      properties:
+        id:
+          type: integer
+          example: 41
+        type:
+          type: string
+          enum:
+            - STORY_REPLY
+        text:
+          type: string
+          example: Nice story!
+        storyId:
+          type: integer
+          example: 12
+        sentAt:
+          type: string
+          format: date-time
+        isSent:
+          type: boolean
+          example: true
+        isSeen:
+          type: boolean
+          example: false
+
+    StoryReplyResult:
+      type: object
+      required:
+        - conversationId
+        - message
+        - story
+      properties:
+        conversationId:
+          type: integer
+          example: 5
+        message:
+          $ref: "#/components/schemas/StoryReplyMessage"
+        story:
+          type: object
+          required:
+            - id
+            - type
+            - author
+          properties:
+            id:
+              type: integer
+              example: 12
+            type:
+              $ref: "#/components/schemas/StoryType"
+            mediaUrl:
+              type: string
+              nullable: true
+              example: /uploads/stories/2f97a516-15ce-4c5b-8cce-c3a1a36f544a.png
+            text:
+              type: string
+              nullable: true
+              example: My first story
+            createdAt:
+              type: string
+              format: date-time
+            expiresAt:
+              type: string
+              format: date-time
+            author:
+              $ref: "#/components/schemas/StoryAuthor"
+
+    StoryReplyResponse:
+      type: object
+      required:
+        - success
+        - message
+        - data
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: Story reply sent successfully
+        data:
+          $ref: "#/components/schemas/StoryReplyResult"
 
     ErrorResponse:
       type: object
