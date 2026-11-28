@@ -1,7 +1,10 @@
+
 import type { Request, Response, NextFunction } from "express";
 import {
   getExplorePostsSchema,
   getHashtagPostsSchema,
+  saveSearchHistorySchema,
+  recentProfileVisitUserSchema,
 } from "../schemas/explore.schema";
 
 export function validateExplorePosts(
@@ -13,13 +16,13 @@ export function validateExplorePosts(
 
   if (result.success) {
     res.locals.exploreQuery = result.data;
-    next();
-  } else {
-    return res.status(400).json({
-      success: false,
-      message: "Invalid explore query",
-    });
+    return next();
   }
+
+  return res.status(400).json({
+    success: false,
+    message: "Invalid explore query",
+  });
 }
 
 export function validateHashtagPosts(
@@ -37,11 +40,47 @@ export function validateHashtagPosts(
       ...result.data.query,
       hashtagId: result.data.params.hashtagId,
     };
-    next();
-  } else {
-    return res.status(400).json({
-      success: false,
-      message: "Invalid hashtag query",
-    });
+    return next();
   }
+
+  return res.status(400).json({
+    success: false,
+    message: "Invalid hashtag query",
+  });
+}
+
+export function validateSaveSearchHistory(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) {
+  const result = saveSearchHistorySchema.safeParse(req.body);
+
+  if (result.success) {
+    res.locals.searchHistory = result.data;
+    return next();
+  }
+
+  return res.status(400).json({
+    success: false,
+    message: "Invalid search history data",
+  });
+}
+
+export function validateRecentProfileVisitUser(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) {
+  const result = recentProfileVisitUserSchema.safeParse(req.params);
+
+  if (result.success) {
+    res.locals.profileUserId = result.data.userId;
+    return next();
+  }
+
+  return res.status(400).json({
+    success: false,
+    message: "Invalid profile user id",
+  });
 }

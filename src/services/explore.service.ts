@@ -9,7 +9,9 @@ import type {
 } from "../types/explore.types";
 
 export class ExploreService {
-  constructor(private readonly exploreRepo: ExploreRepository) {}
+  constructor(
+    private readonly exploreRepo: ExploreRepository,
+  ) {}
 
   async getExplore(
     limit: number,
@@ -26,21 +28,33 @@ export class ExploreService {
       search?.trim().replace(/^[@#]/, "").trim() || undefined;
 
     if (filter === "all") {
-      const result = await this.exploreRepo.getExplorePosts(
-        limit,
-        userId,
-        cursor,
-        normalizedSearch,
-      );
+      const [people, postsResult] = await Promise.all([
+        cursor
+          ? Promise.resolve({ items: [], hasMore: false })
+          : this.exploreRepo.getExplorePeople(
+              6,
+              userId,
+              undefined,
+              normalizedSearch,
+            ),
+        this.exploreRepo.getExplorePosts(
+          limit,
+          userId,
+          cursor,
+          normalizedSearch,
+        ),
+      ]);
 
-      const lastPost = result.items[result.items.length - 1];
+      const lastPost =
+        postsResult.items[postsResult.items.length - 1];
 
       return {
-        posts: result.items,
+        people: people.items,
+        posts: postsResult.items,
         pagination: {
-          hasMore: result.hasMore,
+          hasMore: postsResult.hasMore,
           nextCursor:
-            result.hasMore && lastPost
+            postsResult.hasMore && lastPost
               ? this.encodeCursor({
                   type: "posts",
                   id: lastPost.id,
@@ -101,9 +115,7 @@ export class ExploreService {
   }
 
   private encodeCursor(cursor: ExploreCursor): string {
-    return Buffer.from(
-      JSON.stringify(cursor),
-    ).toString("base64url");
+    return Buffer.from(JSON.stringify(cursor)).toString("base64url");
   }
 
   private decodeCursor(
@@ -119,9 +131,7 @@ export class ExploreService {
       }
 
       const data = parsed as Record<string, unknown>;
-
-      const expectedType =
-        filter === "all" ? "posts" : filter;
+      const expectedType = filter === "all" ? "posts" : filter;
 
       if (data.type !== expectedType) {
         throw new Error("Cursor type mismatch");
