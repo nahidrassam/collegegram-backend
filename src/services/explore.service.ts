@@ -1,6 +1,5 @@
 
 import { ExploreRepository } from "../repositories/ExploreRepository";
-import { SearchHistoryService } from "./SearchHistoryService";
 import { AppError } from "../utils/AppError";
 import type {
   ExploreCursor,
@@ -12,7 +11,6 @@ import type {
 export class ExploreService {
   constructor(
     private readonly exploreRepo: ExploreRepository,
-    private readonly searchHistoryService: SearchHistoryService,
   ) {}
 
   async getExplore(
@@ -28,23 +26,6 @@ export class ExploreService {
 
     const normalizedSearch =
       search?.trim().replace(/^[@#]/, "").trim() || undefined;
-
-    if (!cursor && normalizedSearch) {
-      const searchType = filter.toUpperCase() as
-        | "ALL"
-        | "PEOPLE"
-        | "HASHTAGS";
-
-      try {
-        await this.searchHistoryService.saveSearch(
-          userId,
-          normalizedSearch,
-          searchType,
-        );
-      } catch {
-        // History failure should not interrupt Explore search.
-      }
-    }
 
     if (filter === "all") {
       const [people, postsResult] = await Promise.all([
@@ -129,8 +110,8 @@ export class ExploreService {
                 id: lastHashtag.id,
               })
             : null,
-      },
-    };
+        },
+      };
   }
 
   private encodeCursor(cursor: ExploreCursor): string {
@@ -150,7 +131,6 @@ export class ExploreService {
       }
 
       const data = parsed as Record<string, unknown>;
-
       const expectedType = filter === "all" ? "posts" : filter;
 
       if (data.type !== expectedType) {

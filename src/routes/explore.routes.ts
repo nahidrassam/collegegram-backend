@@ -3,31 +3,19 @@ import { Router } from "express";
 import { ExploreRepository } from "../repositories/ExploreRepository";
 import { ExploreService } from "../services/explore.service";
 import { ExploreController } from "../controllers/explore.controller";
-import { SearchHistoryRepository } from "../repositories/SearchHistoryRepository";
-import { SearchHistoryService } from "../services/SearchHistoryService";
 import { searchHistoryController } from "../controllers/searchHistory.controller";
 import { authMiddleware } from "../middlewares/auth-validation.middleware";
 import {
   validateExplorePosts,
   validateHashtagPosts,
+  validateSaveSearchHistory,
 } from "../middlewares/explore-validation.middleware";
 import { recentProfileVisitController } from "../controllers/recentProfileVisit.controller";
-
-
 
 const router = Router();
 
 const exploreRepository = new ExploreRepository();
-const searchHistoryRepository = new SearchHistoryRepository();
-const searchHistoryService = new SearchHistoryService(
-  searchHistoryRepository,
-);
-
-const exploreService = new ExploreService(
-  exploreRepository,
-  searchHistoryService,
-);
-
+const exploreService = new ExploreService(exploreRepository);
 const exploreController = new ExploreController(exploreService);
 
 router.get(
@@ -42,6 +30,13 @@ router.get(
   authMiddleware,
   validateHashtagPosts,
   exploreController.getHashtagPosts.bind(exploreController),
+);
+
+router.post(
+  "/history",
+  authMiddleware,
+  validateSaveSearchHistory,
+  searchHistoryController.saveSearch.bind(searchHistoryController),
 );
 
 router.get(
@@ -73,7 +68,5 @@ router.get(
   authMiddleware,
   recentProfileVisitController.getRecentUsers.bind(recentProfileVisitController),
 );
-
-
 
 export default router;

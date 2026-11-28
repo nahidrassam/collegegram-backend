@@ -16,3 +16,8 @@ export const getHashtagPostsSchema = z.object({
     limit: z.coerce.number().int().min(1).max(50).default(9),
   }),
 });
+
+export const saveSearchHistorySchema = z.object({
+  query: z.string().trim().min(1).max(100),
+  type: z.enum(["ALL", "PEOPLE", "HASHTAGS"]),
+});
