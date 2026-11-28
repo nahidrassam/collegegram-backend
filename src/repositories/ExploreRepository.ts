@@ -72,24 +72,15 @@ export class ExploreRepository {
           ...(search
             ? [
                 {
-                  OR: [
-                    {
-                      caption: {
-                        contains: search,
-                      },
-                    },
-                    {
-                      hashtags: {
-                        some: {
-                          hashtag: {
-                            name: {
-                              contains: search,
-                            },
-                          },
+                  hashtags: {
+                    some: {
+                      hashtag: {
+                        name: {
+                          contains: search,
                         },
                       },
                     },
-                  ],
+                  },
                 },
               ]
             : []),
@@ -359,7 +350,9 @@ export class ExploreRepository {
     };
   }
 
-  async getHashtagById(hashtagId: number): Promise<ExploreHashtag | null> {
+  async getHashtagById(
+    hashtagId: number,
+  ): Promise<ExploreHashtag | null> {
     return prisma.hashtag.findUnique({
       where: {
         id: hashtagId,
