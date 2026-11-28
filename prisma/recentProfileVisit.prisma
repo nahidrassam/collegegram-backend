@@ -1,0 +1,12 @@
+model RecentProfileVisit {
+  id         Int      @id @default(autoincrement())
+  viewer_id  Int
+  profile_id Int
+  viewed_at  DateTime @default(now()) @updatedAt
+
+  viewer client @relation("ProfileViewer", fields: [viewer_id], references: [id], onDelete: Cascade)
+  visitedUser client @relation("ProfileVisited", fields: [profile_id], references: [id], onDelete: Cascade)
+
+  @@unique([viewer_id, profile_id])
+  @@index([viewer_id, viewed_at])
+}
