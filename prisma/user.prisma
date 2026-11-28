@@ -32,6 +32,9 @@ model client {
   conversationsAsLow  Conversation[] @relation("ConversationUserLow")
   conversationsAsHigh Conversation[] @relation("ConversationUserHigh")
   sentMessages        Message[]      @relation("MessageSender")
+
+  recentProfileVisits RecentProfileVisit[] @relation("ProfileViewer")
+  profileVisitedBy    RecentProfileVisit[] @relation("ProfileVisited")
 }
 
 model Profile {
