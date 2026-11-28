@@ -9,6 +9,7 @@ import {
   validateExplorePosts,
   validateHashtagPosts,
   validateSaveSearchHistory,
+  validateRecentProfileVisitUser,
 } from "../middlewares/explore-validation.middleware";
 import { recentProfileVisitController } from "../controllers/recentProfileVisit.controller";
 
@@ -60,6 +61,7 @@ router.delete(
 router.post(
   "/recent-users/:userId",
   authMiddleware,
+  validateRecentProfileVisitUser,
   recentProfileVisitController.saveVisit.bind(recentProfileVisitController),
 );
 
@@ -67,6 +69,19 @@ router.get(
   "/recent-users",
   authMiddleware,
   recentProfileVisitController.getRecentUsers.bind(recentProfileVisitController),
+);
+
+router.delete(
+  "/recent-users",
+  authMiddleware,
+  recentProfileVisitController.clearVisits.bind(recentProfileVisitController),
+);
+
+router.delete(
+  "/recent-users/:userId",
+  authMiddleware,
+  validateRecentProfileVisitUser,
+  recentProfileVisitController.deleteVisit.bind(recentProfileVisitController),
 );
 
 export default router;

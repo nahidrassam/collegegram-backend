@@ -4,10 +4,10 @@ import jwt from "jsonwebtoken";
 import type { Request, Response, NextFunction } from "express";
 import { ExploreService } from "../services/explore.service";
 import { ExploreRepository } from "../repositories/ExploreRepository";
-import { SearchHistoryService } from "../services/SearchHistoryService";
 import {
   getExplorePostsSchema,
   getHashtagPostsSchema,
+  saveSearchHistorySchema,
 } from "../schemas/explore.schema";
 import { authMiddleware } from "../middlewares/auth-validation.middleware";
 
@@ -39,21 +39,12 @@ const createRepository = () => ({
   getHashtagPosts: vi.fn(),
 });
 
-const createSearchHistoryService = () => ({
-  getHistory: vi.fn(),
-  deleteHistoryItem: vi.fn(),
-  clearHistory: vi.fn(),
-  saveSearch: vi.fn().mockResolvedValue(null),
-});
-
 describe("Explore Service", () => {
   let repository: ReturnType<typeof createRepository>;
-  let searchHistoryService: ReturnType<typeof createSearchHistoryService>;
   let service: ExploreService;
 
   beforeEach(() => {
     repository = createRepository();
-    searchHistoryService = createSearchHistoryService();
 
     repository.getExplorePeople.mockResolvedValue({
       items: [],
@@ -62,7 +53,6 @@ describe("Explore Service", () => {
 
     service = new ExploreService(
       repository as unknown as ExploreRepository,
-      searchHistoryService as unknown as SearchHistoryService,
     );
   });
 
@@ -178,6 +168,13 @@ describe("Explore Service", () => {
       "hashtags",
     );
 
+    expect(repository.getExploreHashtags).toHaveBeenCalledWith(
+      9,
+      userId,
+      undefined,
+      undefined,
+    );
+
     expect(result).toMatchObject({ hashtags });
   });
 
@@ -201,12 +198,6 @@ describe("Explore Service", () => {
       undefined,
       "ali",
     );
-
-    expect(searchHistoryService.saveSearch).toHaveBeenCalledWith(
-      userId,
-      "ali",
-      "PEOPLE",
-    );
   });
 
   it("should normalize hashtag search", async () => {
@@ -229,15 +220,9 @@ describe("Explore Service", () => {
       undefined,
       "nature",
     );
-
-    expect(searchHistoryService.saveSearch).toHaveBeenCalledWith(
-      userId,
-      "nature",
-      "HASHTAGS",
-    );
   });
 
-  it("should save all filter searches with ALL type", async () => {
+  it("should normalize search for all filter", async () => {
     repository.getExplorePosts.mockResolvedValue({
       items: [],
       hasMore: false,
@@ -247,18 +232,26 @@ describe("Explore Service", () => {
       9,
       userId,
       undefined,
-      "nature",
+      "  #nature  ",
       "all",
     );
 
-    expect(searchHistoryService.saveSearch).toHaveBeenCalledWith(
+    expect(repository.getExplorePosts).toHaveBeenCalledWith(
+      9,
       userId,
+      undefined,
       "nature",
-      "ALL",
+    );
+
+    expect(repository.getExplorePeople).toHaveBeenCalledWith(
+      6,
+      userId,
+      undefined,
+      "nature",
     );
   });
 
-  it("should not save empty search", async () => {
+  it("should treat empty search as undefined", async () => {
     repository.getExplorePosts.mockResolvedValue({
       items: [],
       hasMore: false,
@@ -272,56 +265,12 @@ describe("Explore Service", () => {
       "all",
     );
 
-    expect(searchHistoryService.saveSearch).not.toHaveBeenCalled();
-  });
-
-  it("should not save search again when using cursor", async () => {
-    const cursor = Buffer.from(
-      JSON.stringify({
-        type: "people",
-        id: 10,
-      }),
-    ).toString("base64url");
-
-    repository.getExplorePeople.mockResolvedValue({
-      items: [],
-      hasMore: false,
-    });
-
-    await service.getExplore(
+    expect(repository.getExplorePosts).toHaveBeenCalledWith(
       9,
       userId,
-      cursor,
-      "ali",
-      "people",
+      undefined,
+      undefined,
     );
-
-    expect(searchHistoryService.saveSearch).not.toHaveBeenCalled();
-  });
-
-  it("should continue explore search when saving history fails", async () => {
-    searchHistoryService.saveSearch.mockRejectedValue(
-      new Error("History database error"),
-    );
-
-    repository.getExplorePeople.mockResolvedValue({
-      items: [],
-      hasMore: false,
-    });
-
-    await expect(
-      service.getExplore(
-        9,
-        userId,
-        undefined,
-        "ali",
-        "people",
-      ),
-    ).resolves.toMatchObject({
-      people: [],
-    });
-
-    expect(repository.getExplorePeople).toHaveBeenCalled();
   });
 
   it("should return likeCount and isLiked in posts", async () => {
@@ -418,6 +367,131 @@ describe("Explore Service", () => {
     expect(repository.getExplorePeople).not.toHaveBeenCalled();
   });
 
+  it("should decode and use people cursor", async () => {
+    const cursor = Buffer.from(
+      JSON.stringify({
+        type: "people",
+        id: 10,
+      }),
+    ).toString("base64url");
+
+    repository.getExplorePeople.mockResolvedValue({
+      items: [],
+      hasMore: false,
+    });
+
+    await service.getExplore(
+      9,
+      userId,
+      cursor,
+      undefined,
+      "people",
+    );
+
+    expect(repository.getExplorePeople).toHaveBeenCalledWith(
+      9,
+      userId,
+      {
+        type: "people",
+        id: 10,
+      },
+      undefined,
+    );
+  });
+
+  it("should generate next cursor for people", async () => {
+    repository.getExplorePeople.mockResolvedValue({
+      items: [
+        {
+          id: 10,
+          user_name: "ali",
+          followStatus: null,
+          profile: null,
+        },
+      ],
+      hasMore: true,
+    });
+
+    const result = await service.getExplore(
+      1,
+      userId,
+      undefined,
+      undefined,
+      "people",
+    );
+
+    const decoded = JSON.parse(
+      Buffer.from(
+        result.pagination.nextCursor!,
+        "base64url",
+      ).toString("utf8"),
+    );
+
+    expect(decoded).toEqual({
+      type: "people",
+      id: 10,
+    });
+  });
+
+  it("should decode and use hashtags cursor", async () => {
+    const cursor = Buffer.from(
+      JSON.stringify({
+        type: "hashtags",
+        id: 10,
+      }),
+    ).toString("base64url");
+
+    repository.getExploreHashtags.mockResolvedValue({
+      items: [],
+      hasMore: false,
+    });
+
+    await service.getExplore(
+      9,
+      userId,
+      cursor,
+      undefined,
+      "hashtags",
+    );
+
+    expect(repository.getExploreHashtags).toHaveBeenCalledWith(
+      9,
+      userId,
+      {
+        type: "hashtags",
+        id: 10,
+      },
+      undefined,
+    );
+  });
+
+  it("should generate next cursor for hashtags", async () => {
+    repository.getExploreHashtags.mockResolvedValue({
+      items: [{ id: 10, name: "nature" }],
+      hasMore: true,
+    });
+
+    const result = await service.getExplore(
+      1,
+      userId,
+      undefined,
+      undefined,
+      "hashtags",
+    );
+
+    const decoded = JSON.parse(
+      Buffer.from(
+        result.pagination.nextCursor!,
+        "base64url",
+      ).toString("utf8"),
+    );
+
+    expect(decoded).toEqual({
+      type: "hashtags",
+      id: 10,
+    });
+  });
+
   it("should reject invalid cursor", async () => {
     await expect(
       service.getExplore(
@@ -490,6 +564,37 @@ describe("Explore Service", () => {
         hasMore: false,
         nextCursor: null,
       },
+    });
+  });
+
+  it("should return next cursor for hashtag posts", async () => {
+    repository.getHashtagById.mockResolvedValue({
+      id: 1,
+      name: "nature",
+    });
+
+    repository.getHashtagPosts.mockResolvedValue({
+      items: [createPost(1), createPost(2)],
+      hasMore: true,
+    });
+
+    const result = await service.getHashtagPosts(
+      1,
+      userId,
+      1,
+      undefined,
+    );
+
+    const decoded = JSON.parse(
+      Buffer.from(
+        result.pagination.nextCursor!,
+        "base64url",
+      ).toString("utf8"),
+    );
+
+    expect(decoded).toMatchObject({
+      type: "posts",
+      id: 2,
     });
   });
 
@@ -589,6 +694,33 @@ describe("Explore Validation", () => {
         hashtagId: "0",
       },
       query: {},
+    });
+
+    expect(result.success).toBe(false);
+  });
+
+  it("should accept valid search history data", () => {
+    const result = saveSearchHistorySchema.safeParse({
+      query: "nature",
+      type: "HASHTAGS",
+    });
+
+    expect(result.success).toBe(true);
+  });
+
+  it("should reject empty search history query", () => {
+    const result = saveSearchHistorySchema.safeParse({
+      query: "   ",
+      type: "ALL",
+    });
+
+    expect(result.success).toBe(false);
+  });
+
+  it("should reject invalid search history type", () => {
+    const result = saveSearchHistorySchema.safeParse({
+      query: "nature",
+      type: "INVALID",
     });
 
     expect(result.success).toBe(false);

@@ -11,7 +11,7 @@ export class RecentProfileVisitController {
   async saveVisit(req: Request, res: Response, next: NextFunction) {
     try {
       const viewerId = req.user!.userId;
-      const profileId = Number(req.params.userId);
+      const profileId = res.locals.profileUserId;
 
       await recentProfileVisitService.saveVisit(viewerId, profileId);
 
@@ -30,6 +30,33 @@ export class RecentProfileVisitController {
       const users = await recentProfileVisitService.getRecentUsers(viewerId);
 
       res.status(200).json({ users });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async deleteVisit(req: Request, res: Response, next: NextFunction) {
+    try {
+      const viewerId = req.user!.userId;
+      const profileId = res.locals.profileUserId;
+
+      const result = await recentProfileVisitService.deleteVisit(
+        viewerId,
+        profileId,
+      );
+
+      res.status(200).json(result);
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async clearVisits(req: Request, res: Response, next: NextFunction) {
+    try {
+      const viewerId = req.user!.userId;
+      const result = await recentProfileVisitService.clearVisits(viewerId);
+
+      res.status(200).json(result);
     } catch (error) {
       next(error);
     }

@@ -1,3 +1,4 @@
+
 import { z } from "zod";
 
 export const getExplorePostsSchema = z.object({
@@ -20,4 +21,8 @@ export const getHashtagPostsSchema = z.object({
 export const saveSearchHistorySchema = z.object({
   query: z.string().trim().min(1).max(100),
   type: z.enum(["ALL", "PEOPLE", "HASHTAGS"]),
+});
+
+export const recentProfileVisitUserSchema = z.object({
+  userId: z.coerce.number().int().positive(),
 });

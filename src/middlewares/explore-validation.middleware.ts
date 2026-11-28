@@ -4,6 +4,7 @@ import {
   getExplorePostsSchema,
   getHashtagPostsSchema,
   saveSearchHistorySchema,
+  recentProfileVisitUserSchema,
 } from "../schemas/explore.schema";
 
 export function validateExplorePosts(
@@ -63,5 +64,23 @@ export function validateSaveSearchHistory(
   return res.status(400).json({
     success: false,
     message: "Invalid search history data",
+  });
+}
+
+export function validateRecentProfileVisitUser(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) {
+  const result = recentProfileVisitUserSchema.safeParse(req.params);
+
+  if (result.success) {
+    res.locals.profileUserId = result.data.userId;
+    return next();
+  }
+
+  return res.status(400).json({
+    success: false,
+    message: "Invalid profile user id",
   });
 }

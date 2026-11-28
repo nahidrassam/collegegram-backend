@@ -75,4 +75,21 @@ export class RecentProfileVisitRepository {
       followStatus: visitedUser.followers[0]?.status ?? null,
     }));
   }
+
+  async deleteVisit(viewerId: number, profileId: number) {
+    return prisma.recentProfileVisit.deleteMany({
+      where: {
+        viewer_id: viewerId,
+        profile_id: profileId,
+      },
+    });
+  }
+
+  async clearVisits(viewerId: number) {
+    return prisma.recentProfileVisit.deleteMany({
+      where: {
+        viewer_id: viewerId,
+      },
+    });
+  }
 }
