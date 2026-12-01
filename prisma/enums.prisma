@@ -24,3 +24,10 @@ enum MessageType {
   STORY_REPLY
   POST
 }
+
+
+enum ExploreSearchType {
+  ALL
+  PEOPLE
+  HASHTAGS
+}

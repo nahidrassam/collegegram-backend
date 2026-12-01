@@ -1,3 +1,4 @@
+
 import { prisma } from "../lib/prisma";
 import type {
   ExploreCursor,
@@ -71,24 +72,15 @@ export class ExploreRepository {
           ...(search
             ? [
                 {
-                  OR: [
-                    {
-                      caption: {
-                        contains: search,
-                      },
-                    },
-                    {
-                      hashtags: {
-                        some: {
-                          hashtag: {
-                            name: {
-                              contains: search,
-                            },
-                          },
+                  hashtags: {
+                    some: {
+                      hashtag: {
+                        name: {
+                          contains: search,
                         },
                       },
                     },
-                  ],
+                  },
                 },
               ]
             : []),
@@ -242,11 +234,22 @@ export class ExploreRepository {
             display_name: true,
           },
         },
+        followers: {
+          where: {
+            followerId: userId,
+          },
+          select: {
+            status: true,
+          },
+        },
       },
     });
 
     return {
-      items: people.slice(0, limit),
+      items: people.slice(0, limit).map(({ followers, ...person }) => ({
+        ...person,
+        followStatus: followers[0]?.status ?? null,
+      })),
       hasMore: people.length > limit,
     };
   }
@@ -347,7 +350,9 @@ export class ExploreRepository {
     };
   }
 
-  async getHashtagById(hashtagId: number): Promise<ExploreHashtag | null> {
+  async getHashtagById(
+    hashtagId: number,
+  ): Promise<ExploreHashtag | null> {
     return prisma.hashtag.findUnique({
       where: {
         id: hashtagId,
