@@ -63,3 +63,49 @@ Content-Type: image/jpeg
 GET http://localhost:3000/api/explore?limit=10
 Authorization: Bearer YOUR_TOKEN
 
+
+
+
+@baseUrl = http://localhost:3000/api
+@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOjQsImlhdCI6MTc5NjAyOTQzNywiZXhwIjoxNzk2MTE1ODM3fQ.EkgR0i0AntMcIGaYMGXqQMXpyjyzUIfLi_ZgQj_sAp4
+@otherUserId = 2
+@messageId = 32
+
+### 1. Get all conversations
+GET {{baseUrl}}/users/conversations
+Authorization: Bearer {{token}}
+
+###
+
+### 2. Get messages with a user
+GET {{baseUrl}}/users/{{otherUserId}}/conversation
+Authorization: Bearer {{token}}
+
+###
+
+### 3. Send a text message
+POST {{baseUrl}}/user/{{otherUserId}}/message
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "type": "TEXT",
+  "text": "Hi! خوبی؟ ."
+}
+
+###
+
+### 4. Delete a message
+DELETE {{baseUrl}}/user/{{otherUserId}}/message
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "messageId": {{messageId}}
+}
+
+###
+
+### 5. Delete the conversation
+DELETE {{baseUrl}}/user/{{otherUserId}}/allMessage
+Authorization: Bearer {{token}}

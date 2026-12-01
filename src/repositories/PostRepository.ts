@@ -50,6 +50,7 @@ export class PostRepository {
         data: {
           user_id: postData.userId,
           caption: postData.caption,
+          link: postData.link ?? null,
           is_close_friends: postData.isCloseFriends ?? false,
           comments_disabled: postData.commentsDisabled ?? false,
         },
@@ -139,6 +140,7 @@ export class PostRepository {
         where: { id: postId },
         data: {
           caption: updateData.caption,
+          ...(updateData.link !== undefined ? { link: updateData.link } : {}),
           is_close_friends: updateData.isCloseFriends,
           comments_disabled: updateData.commentsDisabled,
         },
@@ -178,6 +180,26 @@ export class PostRepository {
     });
   }
 
+  // delete a post owned by the user; returns the media image urls so the
+  // caller can remove the uploaded files from disk. Media (and every other
+  // related record) is removed from the database via cascade.
+  async deletePost(postId: number, userId: number) {
+    const post = await prisma.post.findFirst({
+      where: { id: postId, user_id: userId },
+      include: {
+        media: true,
+      },
+    });
+
+    if (!post) {
+      return null;
+    }
+
+    await prisma.post.delete({ where: { id: postId } });
+
+    return post.media.map((media) => media.image_url);
+  }
+
   //find post by id
   async findPostById(postId: number, userId: number) {
     const post = await prisma.post.findFirst({
@@ -189,6 +211,11 @@ export class PostRepository {
           },
         },
         likes: {
+          where: { user_id: userId },
+          select: { user_id: true },
+          take: 1,
+        },
+        savedBy: {
           where: { user_id: userId },
           select: { user_id: true },
           take: 1,
@@ -259,7 +286,7 @@ export class PostRepository {
       return null;
     }
 
-    const { _count, likes, user, ...postData } = post;
+    const { _count, likes, savedBy, user, ...postData } = post;
     return {
       ...postData,
       author: {
@@ -270,6 +297,7 @@ export class PostRepository {
       },
       likeCount: _count.likes,
       isLiked: likes.length > 0,
+      isSaved: savedBy.length > 0,
     };
   }
 

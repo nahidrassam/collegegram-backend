@@ -2,6 +2,7 @@ model Post {
   id                Int      @id @default(autoincrement())
   user_id           Int
   caption           String   @db.Text
+  link              String?  @db.VarChar(600)
   is_close_friends  Boolean  @default(false)
   comments_disabled Boolean  @default(false)
   created_at        DateTime @default(now())
