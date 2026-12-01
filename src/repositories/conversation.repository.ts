@@ -57,6 +57,32 @@ export class ConversationRepository {
           orderBy: {
             sent_at: "desc",
           },
+          include: {
+            post: {
+              select: {
+                id: true,
+                caption: true,
+                media: {
+                  orderBy: { position: "asc" },
+                  select: {
+                    id: true,
+                    image_url: true,
+                    position: true,
+                  },
+                },
+              },
+            },
+            story: {
+              select: {
+                id: true,
+                type: true,
+                media_url: true,
+                text: true,
+                created_at: true,
+                expires_at: true,
+              },
+            },
+          },
         },
         user_low: {
           select: {
