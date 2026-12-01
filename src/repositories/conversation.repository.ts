@@ -103,9 +103,17 @@ export class ConversationRepository {
     if (!allMessages) {
       return null;
     }
-    const { user_low, user_high, ...conversation } = allMessages;
+    const { user_low, user_high, messages, ...conversation } = allMessages;
+    const now = new Date();
     return {
       ...conversation,
+      messages: messages.map((message) => ({
+        ...message,
+        story:
+          message.story && message.story.expires_at > now
+            ? message.story
+            : null,
+      })),
       otherUser:
         conversation.user_low_id === requesterId ? user_high : user_low,
     };

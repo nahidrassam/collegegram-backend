@@ -11,7 +11,7 @@ const storyRepository = new StoryRepository();
 const storyService = new StoryService(storyRepository);
 const storyController = new StoryController(storyService);
 
-// Create story (IMAGE/VIDEO/TEXT)
+// Create story (IMAGE/TEXT)
 router.post(
   "/stories",
   authMiddleware,
