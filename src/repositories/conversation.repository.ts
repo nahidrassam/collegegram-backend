@@ -57,6 +57,18 @@ export class ConversationRepository {
           orderBy: {
             sent_at: "desc",
           },
+          include: {
+            story: {
+              select: {
+                id: true,
+                type: true,
+                media_url: true,
+                text: true,
+                created_at: true,
+                expires_at: true,
+              },
+            },
+          },
         },
         user_low: {
           select: {
@@ -77,9 +89,17 @@ export class ConversationRepository {
     if (!allMessages) {
       return null;
     }
-    const { user_low, user_high, ...conversation } = allMessages;
+    const { user_low, user_high, messages, ...conversation } = allMessages;
+    const now = new Date();
     return {
       ...conversation,
+      messages: messages.map((message) => ({
+        ...message,
+        story:
+          message.story && message.story.expires_at > now
+            ? message.story
+            : null,
+      })),
       otherUser:
         conversation.user_low_id === requesterId ? user_high : user_low,
     };
