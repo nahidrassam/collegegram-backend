@@ -36,4 +36,10 @@ router.put(
   upload.array("images", 10),
   postController.updatePost.bind(postController),
 );
+
+router.delete(
+  "/posts/:postId",
+  authMiddleware,
+  postController.deletePost.bind(postController),
+);
 export default router;
