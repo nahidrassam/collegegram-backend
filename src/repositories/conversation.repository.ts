@@ -70,6 +70,18 @@ export class ConversationRepository {
                     position: true,
                   },
                 },
+                user: {
+                  select: {
+                    id: true,
+                    user_name: true,
+                    profile: {
+                      select: {
+                        display_name: true,
+                        profile_pic: true,
+                      },
+                    },
+                  },
+                },
               },
             },
             story: {
