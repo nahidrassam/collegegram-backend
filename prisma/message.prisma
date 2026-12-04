@@ -7,6 +7,7 @@ model Message {
   image_url       String?     @db.VarChar(600)
   post_id         Int?
   story_id        Int?
+  reply_to_id     Int?
   sent_at         DateTime    @default(now())
   is_sent         Boolean     @default(false)
   is_seen         Boolean     @default(false)
@@ -16,8 +17,12 @@ model Message {
   post         Post?        @relation(fields: [post_id], references: [id], onDelete: SetNull)
   story        Story?       @relation(fields: [story_id], references: [id], onDelete: SetNull)
 
+  reply_to Message?  @relation("MessageReplies", fields: [reply_to_id], references: [id], onDelete: SetNull)
+  replies  Message[] @relation("MessageReplies")
+
   @@index([conversation_id, sent_at])
   @@index([sender_id, sent_at])
   @@index([post_id])
   @@index([story_id])
+  @@index([reply_to_id])
 }

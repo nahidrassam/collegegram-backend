@@ -30,11 +30,21 @@ export class ConversationService {
     if (messageData.type === "IMAGE" && !messageImagePath) {
       throw new AppError("فایل عکس برای پیام تصویری الزامی است", 400);
     }
+    if (messageData.reply_to_id != null) {
+      const result = await this.conversationRepository.validateReply(
+        requesterId,
+        otherUserId,
+        messageData.reply_to_id,
+      );
+      if (!result) throw new AppError("نمی‌توانی به این پیام پاسخ بدهی", 400);
+    }
+
     return await this.conversationRepository.sendMessage(
       requesterId,
       otherUserId,
       messageData,
       messageImagePath,
+      messageData.reply_to_id,
     );
   }
   async deleteMessage(
