@@ -67,7 +67,7 @@ Authorization: Bearer YOUR_TOKEN
 
 
 @baseUrl = http://localhost:3000/api
-@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOjQsImlhdCI6MTc5NjAyOTQzNywiZXhwIjoxNzk2MTE1ODM3fQ.EkgR0i0AntMcIGaYMGXqQMXpyjyzUIfLi_ZgQj_sAp4
+@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOjcsImlhdCI6MTc5NjM5NjcwNywiZXhwIjoxNzk2NDgzMTA3fQ.Xlke3LYrX1kUeSAl9DvJXYIAi9X8yVngfIOkpDSDSwE
 @otherUserId = 2
 @messageId = 32
 
