@@ -1,3 +1,4 @@
+import { connect } from "node:http2";
 import { prisma } from "../lib/prisma";
 import { NewMessage } from "../schemas/message.schema";
 
@@ -94,6 +95,27 @@ export class ConversationRepository {
                 expires_at: true,
               },
             },
+            reply_to: {
+              select: {
+                id: true,
+                type: true,
+                text: true,
+                image_url: true,
+                post_id: true,
+                story_id: true,
+                sender: {
+                  select: {
+                    id: true,
+                    user_name: true,
+                    profile: {
+                      select: {
+                        display_name: true,
+                      },
+                    },
+                  },
+                },
+              },
+            },
           },
         },
         user_low: {
@@ -136,6 +158,7 @@ export class ConversationRepository {
     otherUserId: number,
     message: NewMessage,
     messageImagePath: string | undefined,
+    repliedToId?: number,
   ) {
     const user_low_id = Math.min(requesterId, otherUserId);
     const user_high_id = Math.max(requesterId, otherUserId);
@@ -145,6 +168,10 @@ export class ConversationRepository {
       sender: {
         connect: { id: requesterId },
       },
+
+      ...(repliedToId != null && {
+        reply_to: { connect: { id: repliedToId } },
+      }),
 
       ...(message.type === "TEXT" && {
         text: message.text,
@@ -193,11 +220,61 @@ export class ConversationRepository {
         messages: {
           orderBy: [{ sent_at: "desc" }, { id: "desc" }],
           take: 1,
+          include: {
+            reply_to: {
+              select: {
+                id: true,
+                type: true,
+                text: true,
+                image_url: true,
+                post_id: true,
+                story_id: true,
+                sender: {
+                  select: {
+                    id: true,
+                    user_name: true,
+                    profile: {
+                      select: {
+                        display_name: true,
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
         },
       },
     });
   }
 
+  async validateReply(
+    requesterId: number,
+    otherUserId: number,
+    repliedToId: number,
+  ) {
+    const message = await prisma.message.findFirst({
+      where: {
+        id: repliedToId,
+        conversation: {
+          is: {
+            OR: [
+              {
+                user_low_id: requesterId,
+                user_high_id: otherUserId,
+              },
+              {
+                user_low_id: otherUserId,
+                user_high_id: requesterId,
+              },
+            ],
+          },
+        },
+      },
+    });
+
+    return message ? true : false;
+  }
   async deleteMessage(
     requesterId: number,
     otherUserId: number,
