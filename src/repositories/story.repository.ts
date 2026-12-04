@@ -145,18 +145,29 @@ export class StoryRepository {
   }
 
   async addStoryLike(userId: number, storyId: number): Promise<StoryLikeState> {
-    await prisma.$executeRaw`
-      INSERT INTO StoryLike (user_id, story_id, created_at)
-      VALUES (${userId}, ${storyId}, CURRENT_TIMESTAMP(3))
-      ON DUPLICATE KEY UPDATE user_id = VALUES(user_id)
-    `;
+    await prisma.storyLike.upsert({
+      where: {
+        user_id_story_id: {
+          user_id: userId,
+          story_id: storyId,
+        },
+      },
+      create: {
+        user_id: userId,
+        story_id: storyId,
+      },
+      update: {},
+    });
     return this.getStoryLikeState(userId, storyId);
   }
 
   async removeStoryLike(userId: number, storyId: number): Promise<StoryLikeState> {
-    await prisma.$executeRaw`
-      DELETE FROM StoryLike WHERE user_id = ${userId} AND story_id = ${storyId}
-    `;
+    await prisma.storyLike.deleteMany({
+      where: {
+        user_id: userId,
+        story_id: storyId,
+      },
+    });
     return this.getStoryLikeState(userId, storyId);
   }
 
@@ -211,43 +222,64 @@ export class StoryRepository {
   }
 
   async findStoryLikers(storyId: number, skip: number, take: number) {
-    const [countRows, likers] = await Promise.all([
-      prisma.$queryRaw<Array<{ totalCount: bigint | number }>>`
-        SELECT COUNT(*) AS totalCount FROM StoryLike WHERE story_id = ${storyId}
-      `,
-      prisma.$queryRaw<Array<{
-        userId: number;
-        user_name: string;
-        display_name: string | null;
-        profile_pic: string | null;
-        likedAt: Date;
-      }>>`
-        SELECT c.id AS userId,
-               c.user_name,
-               p.display_name,
-               p.profile_pic,
-               sl.created_at AS likedAt
-        FROM StoryLike sl
-        INNER JOIN client c ON c.id = sl.user_id
-        LEFT JOIN Profile p ON p.client_id = c.id
-        WHERE sl.story_id = ${storyId}
-        ORDER BY sl.created_at DESC, sl.user_id DESC
-        LIMIT ${take} OFFSET ${skip}
-      `,
+    const [totalCount, likers] = await Promise.all([
+      prisma.storyLike.count({
+        where: { story_id: storyId },
+      }),
+      prisma.storyLike.findMany({
+        where: { story_id: storyId },
+        orderBy: [{ created_at: "desc" }, { user_id: "desc" }],
+        skip,
+        take,
+        select: {
+          created_at: true,
+          user: {
+            select: {
+              id: true,
+              user_name: true,
+              profile: {
+                select: {
+                  display_name: true,
+                  profile_pic: true,
+                },
+              },
+            },
+          },
+        },
+      }),
     ]);
 
-    return { likers, totalCount: Number(countRows[0]?.totalCount ?? 0) };
+    return {
+      likers: likers.map(({ created_at, user }) => ({
+        userId: user.id,
+        user_name: user.user_name,
+        display_name: user.profile?.display_name ?? null,
+        profile_pic: user.profile?.profile_pic ?? null,
+        likedAt: created_at,
+      })),
+      totalCount,
+    };
   }
 
   private async getStoryLikeState(userId: number, storyId: number): Promise<StoryLikeState> {
-    const rows = await prisma.$queryRaw<Array<{ likeCount: bigint | number; isLiked: bigint | number }>>`
-      SELECT COUNT(*) AS likeCount,
-             EXISTS(SELECT 1 FROM StoryLike WHERE user_id = ${userId} AND story_id = ${storyId}) AS isLiked
-      FROM StoryLike WHERE story_id = ${storyId}
-    `;
+    const [likeCount, liked] = await Promise.all([
+      prisma.storyLike.count({
+        where: { story_id: storyId },
+      }),
+      prisma.storyLike.findUnique({
+        where: {
+          user_id_story_id: {
+            user_id: userId,
+            story_id: storyId,
+          },
+        },
+        select: { user_id: true },
+      }),
+    ]);
+
     return {
-      likeCount: Number(rows[0]?.likeCount ?? 0),
-      isLiked: Number(rows[0]?.isLiked ?? 0) > 0,
+      likeCount,
+      isLiked: liked !== null,
     };
   }
 
