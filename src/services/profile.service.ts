@@ -32,7 +32,7 @@ export class ProfileServices {
       const newProfile: profileInfo = {
         link: "",
         profile_pic: null,
-        display_name: "نام نمایشی",
+        display_name: user.user_name,
         bio: "هنوز بیویی ننوشته‌ای.",
       };
 

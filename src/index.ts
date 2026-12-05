@@ -1,4 +1,3 @@
-
 import express, {
   type Express,
   type NextFunction,
@@ -25,7 +24,8 @@ import LikeRouter from "./routes/like.routes";
 import CommentRouter from "./routes/comment.routes";
 import SaveRouter from "./routes/save.routes";
 import StoryRouter from "./routes/story.routes";
-
+import SharePostRouter from "./routes/share-post.routes";
+import ConversationRouter from "./routes/conversation.routes";
 
 const PORT = Number(process.env.PORT) || 3000;
 
@@ -47,6 +47,8 @@ function createApp(): Express {
   app.use("/api/explore", ExploreRouter);
   app.use("/api/notifications", NotificationsRouter);
   app.use("/api", StoryRouter);
+  app.use("/api", SharePostRouter);
+  app.use("/api", ConversationRouter);
 
   app.get("/test", async (_req, res) => {
     try {

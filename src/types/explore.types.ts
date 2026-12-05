@@ -3,6 +3,8 @@ import type { HomeFeedPost } from "./homefeed.types";
 
 export type ExploreFilter = "all" | "people" | "hashtags";
 
+export type ExploreFollowStatus = "PENDING" | "ACCEPTED" | null;
+
 export type ExploreCursor =
   | {
       type: "posts";
@@ -26,6 +28,7 @@ export type ExploreRepositoryResult<T> = {
 export type ExplorePerson = {
   id: number;
   user_name: string;
+  followStatus: ExploreFollowStatus;
   profile: {
     profile_pic: string | null;
     display_name: string | null;
@@ -40,6 +43,12 @@ export type ExploreHashtag = {
 export type ExplorePagination = {
   nextCursor: string | null;
   hasMore: boolean;
+};
+
+export type ExploreAllResult = {
+  people: ExplorePerson[];
+  posts: HomeFeedPost[];
+  pagination: ExplorePagination;
 };
 
 export type ExplorePostsResult = {
@@ -64,6 +73,6 @@ export type ExploreHashtagPostsResult = {
 };
 
 export type ExploreResult =
-  | ExplorePostsResult
+  | ExploreAllResult
   | ExplorePeopleResult
   | ExploreHashtagsResult;

@@ -1,0 +1,1040 @@
+openapi: 3.0.3
+info:
+  title: Story API
+  version: 1.0.0
+  description: |
+    All endpoints require an authenticated user (`Authorization: Bearer <JWT_TOKEN>`).
+    The authenticated user is taken from the JWT. Do not send userId in the URL or request body.
+
+    Story model note:
+    - Each story record is a single slide. There is no separate slide entity; `storyId` is the slide id.
+    - Stories expire 24 hours after creation. Expired stories are treated as missing (404) by the endpoints that require an active story.
+    - A media story (`IMAGE`/`VIDEO`) always has `mediaUrl`; a `TEXT` story has `text` and no `mediaUrl`.
+    - `mediaUrl` is a server-relative path such as `/uploads/stories/<file>`. Prefix it with the API origin to render it.
+
+    Access rules:
+    - A valid JWT is required for every endpoint.
+    - A story must be visible to the viewer under the existing public/private, block, and Close Friends rules. Inaccessible or missing stories return 404.
+    - Private accounts are visible to accepted followers only.
+    - Close Friends stories are visible to the author and to followers marked as close friends only.
+    - Only the story owner may list likers, list viewers, or delete the story.
+
+    Frontend notes:
+    - `likeCount` and `isLiked` are returned on every story item, so like buttons do not need an extra request per slide.
+    - For a like button, send PUT when `isLiked` is false and DELETE when it is true. Both calls are idempotent and return the updated state.
+    - Update the displayed count and state from the response `data` fields.
+    - `display_name`, `profile_pic`, `mediaUrl`, and `text` may be null; handle those values in the UI.
+    - `GET /api/stories/{storyId}` records a view as a side effect when the viewer is not the owner.
+    - `isViewed` is always false on the owner's own stories.
+    - `POST /api/stories/{storyId}/reply` stores the reply as a `STORY_REPLY` direct message and returns the replied slide in the same response.
+    - The reply message keeps `storyId`. While the story is active, the UI can show the slide next to the message; after the story expires or is deleted, only the reply text remains.
+
+servers:
+  - url: http://localhost:3000
+
+security:
+  - bearerAuth: []
+
+paths:
+  /api/stories:
+    post:
+      tags:
+        - Stories
+      summary: Create a story
+      description: |
+        Creates one story slide. Send as `multipart/form-data`.
+        `media` is required for `IMAGE` and `VIDEO` and ignored for `TEXT`.
+        `text` is required for `TEXT` and optional for media stories.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - type
+              properties:
+                type:
+                  $ref: "#/components/schemas/StoryType"
+                text:
+                  type: string
+                  maxLength: 2000
+                  example: My first story
+                isCloseFriends:
+                  type: string
+                  enum: ["true", "false"]
+                  default: "false"
+                  description: Close Friends-only visibility flag. Sent as a string because of multipart/form-data.
+                media:
+                  type: string
+                  format: binary
+                  description: Required for IMAGE/VIDEO. JPEG, PNG or WebP, max 5 MB.
+      responses:
+        "201":
+          description: Story created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: Story created successfully
+                  data:
+                    $ref: "#/components/schemas/Story"
+        "400":
+          description: Invalid input, missing media, or missing text for a TEXT story
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationError"
+        "401":
+          description: Missing or invalid JWT
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/stories/me:
+    get:
+      tags:
+        - Stories
+      summary: List the authenticated user's active stories
+      description: Returns the caller's non-expired stories, newest first.
+      responses:
+        "200":
+          description: Stories retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StoryListResponse"
+        "401":
+          description: Missing or invalid JWT
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/stories/feed:
+    get:
+      tags:
+        - Stories
+      summary: Get the story feed
+      description: |
+        Returns active stories grouped by author. Contains the caller's own stories
+        plus stories from accepted follows, respecting block and Close Friends rules.
+      responses:
+        "200":
+          description: Story feed retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: Story feed retrieved successfully
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/StoryFeedGroup"
+        "401":
+          description: Missing or invalid JWT
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/stories/user/{userId}:
+    get:
+      tags:
+        - Stories
+      summary: List a user's active stories
+      description: |
+        Returns the target user's active stories, newest first.
+        Returns `[]` when the target user is not visible to the caller
+        (private account without an accepted follow, or a block in either direction).
+      parameters:
+        - $ref: "#/components/parameters/UserId"
+      responses:
+        "200":
+          description: Stories retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StoryListResponse"
+        "400":
+          description: Invalid user id
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationError"
+        "401":
+          description: Missing or invalid JWT
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: User not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/stories/{storyId}:
+    parameters:
+      - $ref: "#/components/parameters/StoryId"
+    get:
+      tags:
+        - Stories
+      summary: Get a single story
+      description: |
+        Returns one active story with its author and like state.
+        When the viewer is not the owner, this call also records a view.
+      responses:
+        "200":
+          description: Story retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: Story retrieved successfully
+                  data:
+                    $ref: "#/components/schemas/StoryDetail"
+        "400":
+          description: Invalid story id
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationError"
+        "401":
+          description: Missing or invalid JWT
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Story not found, expired, or not visible to the caller
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      tags:
+        - Stories
+      summary: Delete a story
+      description: Owner only. Also removes the media file from disk when present.
+      responses:
+        "200":
+          description: Story deleted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: Story deleted successfully
+        "400":
+          description: Invalid story id
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationError"
+        "401":
+          description: Missing or invalid JWT
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Caller is not the owner of the story
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Story not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/stories/{storyId}/like:
+    parameters:
+      - $ref: "#/components/parameters/StoryId"
+    put:
+      tags:
+        - Story Likes
+      summary: Like a story slide
+      description: |
+        Records the caller's like on this slide. Repeating the request does not create a duplicate.
+        Each slide has an independent like set.
+      responses:
+        "200":
+          description: Story liked successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StoryLikeResponse"
+        "400":
+          description: Invalid story id
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationError"
+        "401":
+          description: Missing or invalid JWT
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Story not found, expired, or not visible to the caller
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      tags:
+        - Story Likes
+      summary: Unlike a story slide
+      description: Removes the caller's like. Repeating the request does not cause an error.
+      responses:
+        "200":
+          description: Story unliked successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StoryLikeResponse"
+        "400":
+          description: Invalid story id
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationError"
+        "401":
+          description: Missing or invalid JWT
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Story not found, expired, or not visible to the caller
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    get:
+      tags:
+        - Story Likes
+      summary: Get the caller's like state for a slide
+      responses:
+        "200":
+          description: Story like status retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StoryLikeResponse"
+        "400":
+          description: Invalid story id
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationError"
+        "401":
+          description: Missing or invalid JWT
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Story not found, expired, or not visible to the caller
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/stories/{storyId}/likes:
+    parameters:
+      - $ref: "#/components/parameters/StoryId"
+    get:
+      tags:
+        - Story Likes
+      summary: List users who liked a slide (owner only)
+      description: |
+        Owner only. Returns likers newest first with pagination.
+        Works as long as the story record exists, including after expiry.
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 20
+      responses:
+        "200":
+          description: Story likers retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: Story likers retrieved successfully
+                  data:
+                    type: object
+                    required:
+                      - likers
+                      - totalCount
+                      - page
+                      - limit
+                    properties:
+                      likers:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/StoryLiker"
+                      totalCount:
+                        type: integer
+                        example: 3
+                      page:
+                        type: integer
+                        example: 1
+                      limit:
+                        type: integer
+                        example: 20
+        "400":
+          description: Invalid story id or pagination parameters
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationError"
+        "401":
+          description: Missing or invalid JWT
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Caller is not the owner of the story
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Story not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/stories/{storyId}/view:
+    parameters:
+      - $ref: "#/components/parameters/StoryId"
+    post:
+      tags:
+        - Story Views
+      summary: Record a view
+      description: Records or refreshes the caller's view. The owner cannot record a view on their own story.
+      responses:
+        "200":
+          description: Story view recorded successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: Story view recorded successfully
+        "400":
+          description: Invalid story id or the caller is the owner
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationError"
+        "401":
+          description: Missing or invalid JWT
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Story not found, expired, or not visible to the caller
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/stories/{storyId}/viewers:
+    parameters:
+      - $ref: "#/components/parameters/StoryId"
+    get:
+      tags:
+        - Story Views
+      summary: List viewers of a story (owner only)
+      description: Owner only. Returns viewers newest first, without pagination.
+      responses:
+        "200":
+          description: Story viewers retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: Story viewers retrieved successfully
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/StoryViewer"
+        "400":
+          description: Invalid story id
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationError"
+        "401":
+          description: Missing or invalid JWT
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Caller is not the owner of the story
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Story not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/stories/{storyId}/reply:
+    parameters:
+      - $ref: "#/components/parameters/StoryId"
+    post:
+      tags:
+        - Story Replies
+      summary: Reply to a story slide
+      description: |
+        Creates a `STORY_REPLY` message in the one-to-one conversation with the story owner.
+        The conversation is created if it does not exist yet.
+        Replying to an expired or inaccessible story returns 404. Replying to your own story returns 400.
+        The response includes the replied slide so the UI can render it immediately and show a
+        confirmation such as "Your reply was sent to <owner>".
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - text
+              properties:
+                text:
+                  type: string
+                  minLength: 1
+                  maxLength: 5000
+                  example: Nice story!
+      responses:
+        "201":
+          description: Story reply sent successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StoryReplyResponse"
+        "400":
+          description: Invalid story id, empty reply, or the caller owns the story
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationError"
+        "401":
+          description: Missing or invalid JWT
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Story not found, expired, or not visible to the caller
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    StoryId:
+      name: storyId
+      in: path
+      required: true
+      description: Story (slide) id
+      schema:
+        type: integer
+        minimum: 1
+    UserId:
+      name: userId
+      in: path
+      required: true
+      description: Author user id
+      schema:
+        type: integer
+        minimum: 1
+
+  schemas:
+    StoryType:
+      type: string
+      enum:
+        - IMAGE
+        - VIDEO
+        - TEXT
+
+    Story:
+      type: object
+      required:
+        - id
+        - type
+        - isCloseFriends
+        - createdAt
+        - expiresAt
+        - viewersCount
+        - isViewed
+        - likeCount
+        - isLiked
+      properties:
+        id:
+          type: integer
+          example: 12
+        type:
+          $ref: "#/components/schemas/StoryType"
+        mediaUrl:
+          type: string
+          nullable: true
+          example: /uploads/stories/2f97a516-15ce-4c5b-8cce-c3a1a36f544a.png
+        text:
+          type: string
+          nullable: true
+          example: My first story
+        isCloseFriends:
+          type: boolean
+          example: false
+        createdAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+        viewersCount:
+          type: integer
+          example: 4
+        isViewed:
+          type: boolean
+          example: false
+          description: Always false for the owner's own stories.
+        likeCount:
+          type: integer
+          example: 3
+        isLiked:
+          type: boolean
+          example: true
+          description: Whether the authenticated user liked this slide.
+
+    StoryDetail:
+      allOf:
+        - $ref: "#/components/schemas/Story"
+        - type: object
+          required:
+            - author
+          properties:
+            author:
+              $ref: "#/components/schemas/StoryAuthor"
+
+    StoryAuthor:
+      type: object
+      required:
+        - id
+        - user_name
+      properties:
+        id:
+          type: integer
+          example: 7
+        user_name:
+          type: string
+          example: story_owner
+        display_name:
+          type: string
+          nullable: true
+          example: Story Owner
+        profile_pic:
+          type: string
+          nullable: true
+          example: /uploads/profiles/abc.png
+
+    StoryFeedGroup:
+      type: object
+      required:
+        - author
+        - isOwnStory
+        - stories
+      properties:
+        author:
+          $ref: "#/components/schemas/StoryAuthor"
+        isOwnStory:
+          type: boolean
+          example: false
+        stories:
+          type: array
+          items:
+            $ref: "#/components/schemas/Story"
+
+    StoryListResponse:
+      type: object
+      required:
+        - success
+        - message
+        - data
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: Stories retrieved successfully
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Story"
+
+    StoryLikeState:
+      type: object
+      required:
+        - likeCount
+        - isLiked
+      properties:
+        likeCount:
+          type: integer
+          example: 3
+        isLiked:
+          type: boolean
+          example: true
+
+    StoryLikeResponse:
+      type: object
+      required:
+        - success
+        - message
+        - data
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: Story liked successfully
+        data:
+          $ref: "#/components/schemas/StoryLikeState"
+
+    StoryLiker:
+      type: object
+      required:
+        - userId
+        - user_name
+        - likedAt
+      properties:
+        userId:
+          type: integer
+          example: 9
+        user_name:
+          type: string
+          example: story_viewer
+        display_name:
+          type: string
+          nullable: true
+          example: Story Viewer
+        profile_pic:
+          type: string
+          nullable: true
+          example: /uploads/profiles/def.png
+        likedAt:
+          type: string
+          format: date-time
+
+    StoryViewer:
+      type: object
+      required:
+        - userId
+        - user_name
+        - viewedAt
+      properties:
+        userId:
+          type: integer
+          example: 9
+        user_name:
+          type: string
+          example: story_viewer
+        display_name:
+          type: string
+          nullable: true
+          example: Story Viewer
+        profile_pic:
+          type: string
+          nullable: true
+          example: /uploads/profiles/def.png
+        viewedAt:
+          type: string
+          format: date-time
+
+    StoryReplyMessage:
+      type: object
+      required:
+        - id
+        - type
+        - text
+        - storyId
+        - sentAt
+      properties:
+        id:
+          type: integer
+          example: 41
+        type:
+          type: string
+          enum:
+            - STORY_REPLY
+        text:
+          type: string
+          example: Nice story!
+        storyId:
+          type: integer
+          example: 12
+        sentAt:
+          type: string
+          format: date-time
+        isSent:
+          type: boolean
+          example: true
+        isSeen:
+          type: boolean
+          example: false
+
+    StoryReplyResult:
+      type: object
+      required:
+        - conversationId
+        - message
+        - story
+      properties:
+        conversationId:
+          type: integer
+          example: 5
+        message:
+          $ref: "#/components/schemas/StoryReplyMessage"
+        story:
+          type: object
+          required:
+            - id
+            - type
+            - author
+          properties:
+            id:
+              type: integer
+              example: 12
+            type:
+              $ref: "#/components/schemas/StoryType"
+            mediaUrl:
+              type: string
+              nullable: true
+              example: /uploads/stories/2f97a516-15ce-4c5b-8cce-c3a1a36f544a.png
+            text:
+              type: string
+              nullable: true
+              example: My first story
+            createdAt:
+              type: string
+              format: date-time
+            expiresAt:
+              type: string
+              format: date-time
+            author:
+              $ref: "#/components/schemas/StoryAuthor"
+
+    StoryReplyResponse:
+      type: object
+      required:
+        - success
+        - message
+        - data
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: Story reply sent successfully
+        data:
+          $ref: "#/components/schemas/StoryReplyResult"
+
+    ErrorResponse:
+      type: object
+      properties:
+        message:
+          type: string
+          example: Story not found
+
+    ValidationError:
+      type: object
+      properties:
+        message:
+          type: string
+          example: Invalid input
+        issues:
+          type: array
+          items:
+            type: object

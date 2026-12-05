@@ -41,7 +41,7 @@ export class PostController {
     try {
       const validatedData = createPostSchema.parse(req.body);
 
-      const { caption, hashtags, isCloseFriends, commentsDisabled } =
+      const { caption, link, hashtags, isCloseFriends, commentsDisabled } =
         validatedData;
 
       const userId = req.user!.userId;
@@ -64,6 +64,7 @@ export class PostController {
           userId,
           caption,
           imageUrls,
+          link,
           hashtags,
           isCloseFriends,
           commentsDisabled,
@@ -115,6 +116,7 @@ export class PostController {
       const userId = req.user!.userId;
       const updateData: UpdatePostInput = {
         caption: validatedBody.caption,
+        link: validatedBody.link,
         hashtags: validatedBody.hashtags,
         isCloseFriends: validatedBody.isCloseFriends,
         commentsDisabled: validatedBody.commentsDisabled,
@@ -137,6 +139,24 @@ export class PostController {
         await Promise.allSettled(files.map((file) => unlink(file.path)));
       }
 
+      next(error);
+    }
+  }
+
+  // delete post
+  async deletePost(req: Request, res: Response, next: NextFunction) {
+    try {
+      const validatedData = readPostSchema.parse(req.params);
+      const { postId } = validatedData;
+      const userId = req.user!.userId;
+
+      await this.postService.deletePost(postId, userId);
+
+      return res.status(200).json({
+        success: true,
+        message: "Post deleted successfully",
+      });
+    } catch (error) {
       next(error);
     }
   }
