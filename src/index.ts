@@ -26,6 +26,8 @@ import SaveRouter from "./routes/save.routes";
 import StoryRouter from "./routes/story.routes";
 import SharePostRouter from "./routes/share-post.routes";
 import ConversationRouter from "./routes/conversation.routes";
+import { createServer } from "node:http";
+import { attachChatSocket } from "./lib/chatSocket";
 
 const PORT = Number(process.env.PORT) || 3000;
 
@@ -75,7 +77,9 @@ function createApp(): Express {
     .$connect()
     .then(() => {
       console.log(`Connected to MySQL database "${process.env.DB_DATABASE}"`);
-      app.listen(PORT, () =>
+      const server = createServer(app);
+      attachChatSocket(server);
+      server.listen(PORT, () =>
         console.log(`Server running on http://localhost:${PORT}`),
       );
     })
