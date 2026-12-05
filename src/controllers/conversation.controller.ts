@@ -1,9 +1,24 @@
 import { NextFunction, Request, Response } from "express-serve-static-core";
 import { ConversationService } from "../services/conversation.service";
 import { removeFile } from "../utils/removeFile";
+import { z } from "zod";
 
 export class ConversationController {
   constructor(private readonly conversationService: ConversationService) {}
+
+  markMessagesRead = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { throughMessageId } = z.object({
+        throughMessageId: z.number().int().positive().safe(),
+      }).parse(req.body);
+      const result = await this.conversationService.markMessagesRead(
+        req.user!.userId, Number(req.params.userId), throughMessageId,
+      );
+      return res.json({ success: true, count: result.count });
+    } catch (error) {
+      next(error);
+    }
+  };
 
   getAllConversations = async (
     req: Request,

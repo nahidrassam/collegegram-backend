@@ -19,6 +19,17 @@ export class ConversationService {
     );
   }
 
+  async markMessagesRead(requesterId: number, otherUserId: number, throughMessageId: number) {
+    const result = await this.conversationRepository.markMessagesRead(
+      requesterId, otherUserId, throughMessageId,
+    );
+    if (result.count > 0) {
+      notifyConversationUpdated(requesterId, otherUserId);
+      notifyConversationUpdated(otherUserId, requesterId);
+    }
+    return result;
+  }
+
   async sendMessage(
     requesterId: number,
     otherUserId: number,
