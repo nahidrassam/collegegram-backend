@@ -6,7 +6,11 @@ WORKDIR /app
 
 # Install dependencies
 COPY package*.json ./
-RUN apt-get update && apt-get install -y python3 make g++ \
+RUN rm -f /etc/apt/sources.list.d/* \
+    && rm -f /etc/apt/sources.list \
+    && echo "deb http://ftp.halifax.rwth-aachen.de/debian bookworm main" > /etc/apt/sources.list \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends python3 make g++ \
     && npm ci
 
 # Copy project files
