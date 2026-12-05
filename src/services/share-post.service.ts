@@ -2,6 +2,7 @@ import { PostRepository } from "../repositories/PostRepository";
 import { SharePostRepository } from "../repositories/share-post.repository";
 import type { SharePostInput } from "../schemas/share-post.schema";
 import { AppError } from "../utils/AppError";
+import { notifyConversationUpdated } from "../lib/chatEvents";
 
 type RecipientResult = {
   recipientId: number;
@@ -103,6 +104,8 @@ export class SharePostService {
         senderId,
         post.id,
       );
+      notifyConversationUpdated(senderId, recipientId);
+      notifyConversationUpdated(recipientId, senderId);
 
       results.push({
         recipientId,
