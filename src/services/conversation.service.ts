@@ -1,6 +1,7 @@
 import { ConversationRepository } from "../repositories/conversation.repository";
 import { NewMessage } from "../schemas/message.schema";
 import { AppError } from "../utils/AppError";
+import { notifyConversationUpdated } from "../lib/chatEvents";
 
 export class ConversationService {
   constructor(
@@ -16,6 +17,17 @@ export class ConversationService {
       requesterId,
       otherUserId,
     );
+  }
+
+  async markMessagesRead(requesterId: number, otherUserId: number, throughMessageId: number) {
+    const result = await this.conversationRepository.markMessagesRead(
+      requesterId, otherUserId, throughMessageId,
+    );
+    if (result.count > 0) {
+      notifyConversationUpdated(requesterId, otherUserId);
+      notifyConversationUpdated(otherUserId, requesterId);
+    }
+    return result;
   }
 
   async sendMessage(
@@ -39,30 +51,43 @@ export class ConversationService {
       if (!result) throw new AppError("نمی‌توانی به این پیام پاسخ بدهی", 400);
     }
 
-    return await this.conversationRepository.sendMessage(
+    const result = await this.conversationRepository.sendMessage(
       requesterId,
       otherUserId,
       messageData,
       messageImagePath,
       messageData.reply_to_id,
     );
+    notifyConversationUpdated(requesterId, otherUserId);
+    notifyConversationUpdated(otherUserId, requesterId);
+    return result;
   }
   async deleteMessage(
     requesterId: number,
     otherUserId: number,
     messageId: number,
   ) {
-    return await this.conversationRepository.deleteMessage(
+    const result = await this.conversationRepository.deleteMessage(
       requesterId,
       otherUserId,
       messageId,
     );
+    if (result) {
+      notifyConversationUpdated(requesterId, otherUserId);
+      notifyConversationUpdated(otherUserId, requesterId);
+    }
+    return result;
   }
 
   async deleteConversation(requesterId: number, otherUserId: number) {
-    return await this.conversationRepository.deleteConversation(
+    const result = await this.conversationRepository.deleteConversation(
       requesterId,
       otherUserId,
     );
+    if (result) {
+      notifyConversationUpdated(requesterId, otherUserId);
+      notifyConversationUpdated(otherUserId, requesterId);
+    }
+    return result;
   }
 }

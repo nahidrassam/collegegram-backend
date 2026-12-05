@@ -14,6 +14,13 @@ const conversationRepository = new ConversationRepository();
 const conversationService = new ConversationService(conversationRepository);
 const conversationController = new ConversationController(conversationService);
 
+router.patch(
+  "/users/:userId/conversation/read",
+  authMiddleware,
+  validateUserIdParam,
+  conversationController.markMessagesRead,
+);
+
 router.get(
   "/users/conversations",
   authMiddleware,
