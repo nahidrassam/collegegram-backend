@@ -84,14 +84,20 @@ export class SharePostRepository {
     senderId: number,
     postId: number,
   ) {
-    return prisma.message.create({
-      data: {
-        conversation_id: conversationId,
-        sender_id: senderId,
-        type: "POST",
-        post_id: postId,
-        is_sent: true,
-      },
+    return prisma.$transaction(async (tx) => {
+      await tx.conversation.update({
+        where: { id: conversationId },
+        data: { updated_at: new Date() },
+      });
+      return tx.message.create({
+        data: {
+          conversation_id: conversationId,
+          sender_id: senderId,
+          type: "POST",
+          post_id: postId,
+          is_sent: true,
+        },
+      });
     });
   }
 }
