@@ -140,4 +140,19 @@ export class PostService {
       throw error;
     }
   }
+
+  // delete post (owner only); removes uploaded media files from disk as well
+  async deletePost(postId: number, userId: number) {
+    const imageUrls = await this.postRepo.deletePost(postId, userId);
+
+    if (imageUrls === null) {
+      throw new AppError("Post not found or user is not the owner", 404);
+    }
+
+    const filePaths = imageUrls.map((imageUrl) =>
+      path.join(process.cwd(), "uploads", "posts", path.basename(imageUrl)),
+    );
+
+    await Promise.allSettled(filePaths.map((filePath) => unlink(filePath)));
+  }
 }

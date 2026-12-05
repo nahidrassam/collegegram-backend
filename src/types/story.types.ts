@@ -29,6 +29,11 @@ export type StoryFeedGroup = {
   stories: StoryListItem[];
 };
 
+export type StoryLikeState = {
+  likeCount: number;
+  isLiked: boolean;
+};
+
 export type StoryListItem = {
   id: number;
   type: StoryType;
@@ -39,4 +44,6 @@ export type StoryListItem = {
   expiresAt: Date;
   viewersCount: number;
   isViewed: boolean;
+  likeCount: number;
+  isLiked: boolean;
 };
