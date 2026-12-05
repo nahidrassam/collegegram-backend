@@ -2,7 +2,8 @@ import path from "node:path";
 import { removeFile } from "../utils/removeFile";
 import { StoryRepository } from "../repositories/story.repository";
 import { AppError } from "../utils/AppError";
-import { notifyConversationUpdated } from "../lib/chatEvents";
+import { prisma } from "../lib/prisma";
+import { NotificationsService } from "./notifications.service";
 import type { StoryType } from "../generated/prisma/client";
 import type {
   CreateStoryInput,
@@ -60,7 +61,10 @@ function toListItem(story: StoryRow): StoryListItem {
 }
 
 export class StoryService {
-  constructor(private readonly storyRepo: StoryRepository) {}
+  constructor(
+    private readonly storyRepo: StoryRepository,
+    private readonly notificationsService: NotificationsService,
+  ) {}
 
   async createStory(input: CreateStoryInput, uploadedFilePath?: string) {
     try {
@@ -208,9 +212,6 @@ export class StoryService {
       text,
     );
 
-    notifyConversationUpdated(userId, story.user_id);
-    notifyConversationUpdated(story.user_id, userId);
-
     return {
       conversationId,
       message: {
@@ -241,7 +242,28 @@ export class StoryService {
     }
 
     await this.assertViewable(story, userId);
-    return this.storyRepo.addStoryLike(userId, storyId);
+
+    await prisma.$transaction(async (tx) => {
+      const created = await this.storyRepo.addStoryLike(
+        userId,
+        storyId,
+        tx,
+      );
+
+      if (created) {
+        await this.notificationsService.createNotification(
+          {
+            recipientId: story.user_id,
+            actorId: userId,
+            type: "LIKE",
+            storyId,
+          },
+          tx,
+        );
+      }
+    });
+
+    return this.storyRepo.getStoryLikeStatus(userId, storyId);
   }
 
   async unlikeStory(storyId: number, userId: number) {
