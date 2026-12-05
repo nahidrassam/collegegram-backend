@@ -4,11 +4,16 @@ import { StoryService } from "../services/story.service";
 import { StoryController } from "../controllers/story.controller";
 import { authMiddleware } from "../middlewares/auth-validation.middleware";
 import { storyUpload } from "../middlewares/upload.middleware";
+import { NotificationsRepository } from "../repositories/notification.repository";
+import { NotificationsService } from "../services/notifications.service";
 
 const router = Router();
 
 const storyRepository = new StoryRepository();
-const storyService = new StoryService(storyRepository);
+const notificationsService = new NotificationsService(
+  new NotificationsRepository(),
+);
+const storyService = new StoryService(storyRepository, notificationsService);
 const storyController = new StoryController(storyService);
 
 // Create story (IMAGE/TEXT)
