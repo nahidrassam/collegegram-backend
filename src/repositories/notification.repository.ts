@@ -59,6 +59,14 @@ export class NotificationsRepository {
         comment: {
           select: { id: true, content: true },
         },
+        story: {
+          select: {
+            id: true,
+            type: true,
+            media_url: true,
+            text: true,
+          },
+        },
       },
     });
 

@@ -1,4 +1,5 @@
 import { prisma } from "../lib/prisma";
+import type { Prisma } from "../generated/prisma/client";
 import type { CreateStoryInput } from "../types/story.types";
 
 const STORY_LIFETIME_MS = 24 * 60 * 60 * 1000;
@@ -144,21 +145,20 @@ export class StoryRepository {
     });
   }
 
-  async addStoryLike(userId: number, storyId: number): Promise<StoryLikeState> {
-    await prisma.storyLike.upsert({
-      where: {
-        user_id_story_id: {
-          user_id: userId,
-          story_id: storyId,
-        },
-      },
-      create: {
+  async addStoryLike(
+    userId: number,
+    storyId: number,
+    db: Prisma.TransactionClient,
+  ): Promise<boolean> {
+    const result = await db.storyLike.createMany({
+      data: {
         user_id: userId,
         story_id: storyId,
       },
-      update: {},
+      skipDuplicates: true,
     });
-    return this.getStoryLikeState(userId, storyId);
+
+    return result.count === 1;
   }
 
   async removeStoryLike(userId: number, storyId: number): Promise<StoryLikeState> {
