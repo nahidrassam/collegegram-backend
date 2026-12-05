@@ -1,4 +1,3 @@
-import { connect } from "node:http2";
 import { prisma } from "../lib/prisma";
 import { NewMessage } from "../schemas/message.schema";
 
@@ -12,6 +11,11 @@ export class ConversationRepository {
         updated_at: "desc",
       },
       include: {
+        _count: {
+          select: {
+            messages: { where: { sender_id: { not: requesterId }, is_seen: false } },
+          },
+        },
         messages: { orderBy: { sent_at: "desc" }, take: 1 },
         user_low: {
           select: {
@@ -30,13 +34,31 @@ export class ConversationRepository {
       },
     });
     return conversations.map(
-      ({ user_low, user_high, messages, ...conversation }) => ({
+      ({ user_low, user_high, messages, _count, ...conversation }) => ({
         ...conversation,
         otherUser:
           conversation.user_low_id === requesterId ? user_high : user_low,
         lastMessage: messages[0] ?? null,
+        unreadCount: _count.messages,
       }),
     );
+  }
+
+  async markMessagesRead(requesterId: number, otherUserId: number, throughMessageId: number) {
+    return prisma.message.updateMany({
+      where: {
+        sender_id: otherUserId,
+        is_seen: false,
+        id: { lte: throughMessageId },
+        conversation: {
+          is: {
+            user_low_id: Math.min(requesterId, otherUserId),
+            user_high_id: Math.max(requesterId, otherUserId),
+          },
+        },
+      },
+      data: { is_seen: true },
+    });
   }
 
   async getAllMessages(requesterId: number, otherUserId: number) {

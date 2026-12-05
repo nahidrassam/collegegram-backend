@@ -2,6 +2,7 @@ import path from "node:path";
 import { removeFile } from "../utils/removeFile";
 import { StoryRepository } from "../repositories/story.repository";
 import { AppError } from "../utils/AppError";
+import { notifyConversationUpdated } from "../lib/chatEvents";
 import type { StoryType } from "../generated/prisma/client";
 import type {
   CreateStoryInput,
@@ -206,6 +207,9 @@ export class StoryService {
       storyId,
       text,
     );
+
+    notifyConversationUpdated(userId, story.user_id);
+    notifyConversationUpdated(story.user_id, userId);
 
     return {
       conversationId,
