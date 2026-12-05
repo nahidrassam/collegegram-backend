@@ -18,15 +18,24 @@ model client {
   blockedBy Block[] @relation("Blocked")
 
   likes      Like[]
+  storyLikes StoryLike[]
   comments   Comment[]
   commentLikes CommentLike[]
   savedPosts SavedPost[]
+  searchHistory SearchHistory[]
 
   stories    Story[]
   storyViews StoryView[]
 
   notificationsReceived Notification[] @relation("NotificationRecipient")
   notificationsSent     Notification[] @relation("NotificationActor")
+
+  conversationsAsLow  Conversation[] @relation("ConversationUserLow")
+  conversationsAsHigh Conversation[] @relation("ConversationUserHigh")
+  sentMessages        Message[]      @relation("MessageSender")
+
+  recentProfileVisits RecentProfileVisit[] @relation("ProfileViewer")
+  profileVisitedBy    RecentProfileVisit[] @relation("ProfileVisited")
 }
 
 model Profile {

@@ -10,6 +10,18 @@ model Like {
   @@index([post_id, created_at])
 }
 
+model StoryLike {
+  user_id    Int
+  story_id   Int
+  created_at DateTime @default(now())
+
+  user  client @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  story Story  @relation(fields: [story_id], references: [id], onDelete: Cascade)
+
+  @@id([user_id, story_id])
+  @@index([story_id, created_at])
+}
+
 model Comment {
   id         Int      @id @default(autoincrement())
   user_id    Int
