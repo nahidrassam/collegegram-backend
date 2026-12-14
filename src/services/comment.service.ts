@@ -52,10 +52,20 @@ export class CommentService {
     };
   }
 
-  async listReplies(parentCommentId: number, viewerId: number) {
+  async listReplies(
+    parentCommentId: number,
+    viewerId: number,
+    page: number,
+    limit: number,
+  ) {
     const parent = await this.getExistingComment(parentCommentId);
     await this.ensureVisiblePost(parent.post_id, viewerId);
-    return this.commentRepository.listReplies(parentCommentId, viewerId);
+    return this.commentRepository.listReplies(
+      parentCommentId,
+      viewerId,
+      (page - 1) * limit,
+      limit,
+    );
   }
 
   async createReply(parentCommentId: number, userId: number, content: string) {

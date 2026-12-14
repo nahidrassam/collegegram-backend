@@ -3,3 +3,5 @@ dist/
 .env
 src/generated/
 *.jpeg
+comment-generator.sh
+uploads/

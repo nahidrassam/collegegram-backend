@@ -35,14 +35,17 @@ export class CommentController {
   async listReplies(req: Request, res: Response, next: NextFunction) {
     try {
       const { commentId } = commentIdParamsSchema.parse(req.params);
+      const { page, limit } = listCommentsQuerySchema.parse(req.query);
       const data = await this.commentService.listReplies(
         commentId,
         req.user!.userId,
+        page,
+        limit,
       );
       return res.status(200).json({
         success: true,
         message: "Replies retrieved successfully",
-        data,
+        data: { ...data, page, limit },
       });
     } catch (error) {
       next(error);

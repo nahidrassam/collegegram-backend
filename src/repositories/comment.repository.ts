@@ -86,27 +86,42 @@ export class CommentRepository {
     return { comments: data, totalCount };
   }
 
-  async listReplies(parentCommentId: number, viewerId: number) {
-    const replies = await prisma.comment.findMany({
-      where: { parent_id: parentCommentId },
-      orderBy: [{ created_at: "asc" }, { id: "asc" }],
-      select: {
-        id: true,
-        content: true,
-        created_at: true,
-        user: {
-          select: {
-            id: true,
-            user_name: true,
-            profile: { select: { display_name: true, profile_pic: true } },
+  async listReplies(
+    parentCommentId: number,
+    viewerId: number,
+    skip: number,
+    take: number,
+  ) {
+    const where = { parent_id: parentCommentId };
+    const [totalCount, replies] = await Promise.all([
+      prisma.comment.count({ where }),
+      prisma.comment.findMany({
+        where,
+        skip,
+        take,
+        orderBy: [{ created_at: "asc" }, { id: "asc" }],
+        select: {
+          id: true,
+          content: true,
+          created_at: true,
+          user: {
+            select: {
+              id: true,
+              user_name: true,
+              profile: { select: { display_name: true, profile_pic: true } },
+            },
+          },
+          _count: { select: { replies: true, commentLikes: true } },
+          commentLikes: {
+            where: { user_id: viewerId },
+            select: { user_id: true },
           },
         },
-        _count: { select: { replies: true } },
-      },
-    });
+      }),
+    ]);
 
-    const data = await Promise.all(
-      replies.map(async ({ user, _count, ...reply }) => ({
+    const data = replies.map(
+      ({ user, _count, commentLikes, ...reply }) => ({
         ...reply,
         author: {
           id: user.id,
@@ -115,11 +130,12 @@ export class CommentRepository {
           profile_pic: user.profile?.profile_pic ?? null,
         },
         replyCount: _count.replies,
-        ...(await this.getCommentLikeState(viewerId, reply.id)),
-      })),
+        likeCount: _count.commentLikes,
+        isLiked: commentLikes.length > 0,
+      }),
     );
 
-    return { replies: data, totalCount: data.length };
+    return { replies: data, totalCount };
   }
 
   async createComment(
