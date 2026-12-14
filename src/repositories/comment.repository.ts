@@ -59,13 +59,17 @@ export class CommentRepository {
               profile: { select: { display_name: true, profile_pic: true } },
             },
           },
-          _count: { select: { replies: true } },
+          _count: { select: { replies: true, commentLikes: true } },
+          commentLikes: {
+            where: { user_id: viewerId },
+            select: { user_id: true },
+          },
         },
       }),
     ]);
 
-    const data = await Promise.all(
-      comments.map(async ({ user, _count, ...comment }) => ({
+    const data = comments.map(
+      ({ user, _count, commentLikes, ...comment }) => ({
         ...comment,
         author: {
           id: user.id,
@@ -74,8 +78,9 @@ export class CommentRepository {
           profile_pic: user.profile?.profile_pic ?? null,
         },
         replyCount: _count.replies,
-        ...(await this.getCommentLikeState(viewerId, comment.id)),
-      })),
+        likeCount: _count.commentLikes,
+        isLiked: commentLikes.length > 0,
+      }),
     );
 
     return { comments: data, totalCount };
