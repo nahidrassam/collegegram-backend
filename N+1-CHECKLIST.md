@@ -27,9 +27,18 @@ Update this checklist after completing each step.
 
 - [x] **6. Review hashtag writes separately**
   In `createPost()` and `updatePost()`, propose batching hashtag creation, lookup, and post associations. These are related query-in-loop inefficiencies.
-  Reviewed both loops and schema constraints. Proposed bulk hashtag creation with duplicate skipping, one lookup for hashtag IDs, and bulk post associations within the existing transaction. Apply to `createPost()` first after approval.
+  Reviewed both loops and schema constraints. Proposed bulk hashtag creation with duplicate skipping, one lookup for hashtag IDs, and bulk post associations within the existing transaction.
 
 - [ ] **7. Fix and verify hashtag writes, one method at a time**
   Preserve duplicate handling, existing hashtags, post associations, and transaction behavior.
 
-Next step: review and approve the `createPost()` hashtag batching change. Reply query-count verification remains outstanding.
+- [x] **7a. Apply approved hashtag batching to `createPost()`**
+  Replaced the per-hashtag loop with bulk creation, ID lookup, and bulk association creation inside the existing transaction. Empty hashtag lists skip these operations. TypeScript compatibility passed with `tsc --noEmit`.
+
+- [ ] **7b. Verify `createPost()` hashtag batching**
+  Check empty, duplicate, existing, new, and mixed hashtags; correct post associations; transaction rollback; and actual SQL query counts.
+
+- [ ] **7c. Review, approve, apply, and verify `updatePost()` hashtag batching**
+  No changes applied to `updatePost()` yet.
+
+Next step: verify `createPost()` hashtag batching. Reply query-count verification remains outstanding.

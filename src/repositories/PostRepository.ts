@@ -64,25 +64,26 @@ export class PostRepository {
         })),
       });
 
-      const hashtags = postData.hashtags ?? [];
-      const uniqueHashtags = [...new Set(hashtags)];
+      const uniqueHashtags = [...new Set(postData.hashtags ?? [])];
 
-      for (const hashtagName of uniqueHashtags) {
-        const hashtag = await tx.hashtag.upsert({
-          where: {
-            name: hashtagName,
-          },
-          create: {
-            name: hashtagName,
-          },
-          update: {},
+      if (uniqueHashtags.length > 0) {
+        await tx.hashtag.createMany({
+          data: uniqueHashtags.map((name) => ({ name })),
+          skipDuplicates: true,
         });
 
-        await tx.postHashtag.create({
-          data: {
-            post_id: newpost.id,
-            hashtag_id: hashtag.id,
+        const hashtags = await tx.hashtag.findMany({
+          where: {
+            name: { in: uniqueHashtags },
           },
+          select: { id: true },
+        });
+
+        await tx.postHashtag.createMany({
+          data: hashtags.map(({ id }) => ({
+            post_id: newpost.id,
+            hashtag_id: id,
+          })),
         });
       }
 
