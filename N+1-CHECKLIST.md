@@ -37,8 +37,12 @@ Update this checklist after completing each step.
 
 - [ ] **7b. Verify `createPost()` hashtag batching**
   Check empty, duplicate, existing, new, and mixed hashtags; correct post associations; transaction rollback; and actual SQL query counts.
+  User reported successful manual testing after receiving the create-post curl example. Full edge-case coverage, rollback behavior, and SQL query counts have not been confirmed.
 
-- [ ] **7c. Review, approve, apply, and verify `updatePost()` hashtag batching**
-  No changes applied to `updatePost()` yet.
+- [x] **7c. Apply approved hashtag batching to `updatePost()`**
+  Preserved deletion of the post's old hashtag associations, then replaced the per-hashtag loop with bulk creation, ID lookup, and bulk association creation inside the existing transaction. Empty hashtag lists remove all associations for the post. TypeScript compatibility passed with `tsc --noEmit`.
 
-Next step: verify `createPost()` hashtag batching. Reply query-count verification remains outstanding.
+- [ ] **7d. Verify `updatePost()` hashtag batching**
+  Check replacement of old associations, empty lists, duplicate names, existing and new hashtags, transaction rollback, and SQL query counts.
+
+Next step: verify `updatePost()` hashtag batching. Remaining runtime and query-count checks above are still outstanding.

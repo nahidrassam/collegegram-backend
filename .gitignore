@@ -4,4 +4,5 @@ dist/
 src/generated/
 *.jpeg
 comment-generator.sh
+hashtag-generator.sh
 uploads/
